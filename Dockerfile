@@ -2,7 +2,7 @@
 #
 # FEATURES is the list for Cargo, such as "stdio,tools". Empty means the default ones.
 
-FROM --platform=$BUILDPLATFORM rust:1.100.1-alpine@sha256:1906bb6dd3d6de828a5b0707f06fb35c1f1de4e79c3bceb0193df54e7caa6d32 AS build
+FROM --platform=$BUILDPLATFORM rust:1.101.0-alpine@sha256:8d4d01b8a90fa378730b35ca7a07c6dae02c95a3b4ca5e4905807206f26ae997 AS build
 ARG TARGETARCH
 ARG FEATURES=""
 WORKDIR /src
