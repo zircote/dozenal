@@ -1,0 +1,6 @@
+# Only what Cargo needs goes to the build.
+*
+!Cargo.toml
+!Cargo.lock
+!crates
+!docs/reference/errors.md

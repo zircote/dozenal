@@ -1,0 +1,49 @@
+[package]
+name = "dozenal"
+description = "A Model Context Protocol server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+keywords = ["mcp", "server", "protocol"]
+categories = ["network-programming"]
+publish = false
+
+[[bin]]
+name = "dozenal"
+path = "src/main.rs"
+
+# Leaves out a test when a feature that it needs is off.
+[[test]]
+name = "own_content"
+required-features = ["content", "stdio"]
+
+[[test]]
+name = "safety"
+required-features = ["tools"]
+
+# The features of this program. `default` holds the ones that it is built with. Each one turns on the feature
+# of the same name in `mcpref-server`, and `docs/reference/features.md` says what each one adds.
+[features]
+default = ["stdio", "http", "tools", "resources", "prompts", "content"]
+stdio = ["mcpref-server/stdio"]
+http = ["mcpref-server/http"]
+tools = ["dep:dozenal-custom", "mcpref-server/tools"]
+resources = ["content", "mcpref-server/resources"]
+prompts = ["content", "mcpref-server/prompts"]
+# Turned on by each feature that reads files. It serves nothing by itself.
+content = ["mcpref-server/content"]
+
+[lints]
+workspace = true
+
+[dependencies]
+dozenal-custom = { workspace = true, optional = true }
+mcpref-server.workspace = true
+
+[dev-dependencies]
+mcpref-testkit.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["macros"] }

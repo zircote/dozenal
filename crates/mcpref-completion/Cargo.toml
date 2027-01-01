@@ -1,0 +1,19 @@
+[package]
+name = "mcpref-completion"
+description = "Suggestions for the arguments of prompts and templates"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+keywords = ["mcp", "server", "protocol"]
+categories = ["network-programming"]
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+mcpref-core.workspace = true
+rmcp.workspace = true

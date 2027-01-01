@@ -1,0 +1,73 @@
+---
+# Every check a pull request needs. `gate` runs the same command as a developer does.
+# `just release` holds the checks that take longest.
+# Each job is skipped while the repository is private, and Actions is off in its settings too.
+name: ci
+
+"on":
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # stable and 1.95 are set below
+        with:
+          toolchain: "1.95"
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # stable and 1.95 are set below
+        with:
+          toolchain: stable
+          components: clippy, rustfmt, llvm-tools-preview
+      - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2.91.10
+        with:
+          tool: just@1.59.0,cargo-llvm-cov@0.9.4,cargo-deny@0.22.1,shellcheck@0.11.0
+          fallback: none
+      # No allowed action installs this one.
+      - name: Install actionlint
+        env:
+          VERSION: 1.7.12
+          SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          set -euo pipefail
+          file="$RUNNER_TEMP/actionlint.tar.gz"
+          curl -sSfL -o "$file" "https://github.com/rhysd/actionlint/releases/download/v$VERSION/actionlint_${VERSION}_linux_amd64.tar.gz"
+          echo "$SHA256  $file" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/actionlint"
+          tar -xzf "$file" -C "$RUNNER_TEMP/actionlint" actionlint
+          echo "$RUNNER_TEMP/actionlint" >>"$GITHUB_PATH"
+      - run: just gate
+
+  pins:
+    if: ${{ !github.event.repository.private }}
+    uses: modeled-information-format/.github/.github/workflows/pin-check.yml@9011068f67e68245e402fbe75464bd3251512d76 # main, 2026-12-28
+
+  # Gitleaks and TruffleHog
+  secrets:
+    if: ${{ !github.event.repository.private }}
+    permissions:
+      contents: read
+      security-events: write # uploads the findings
+    uses: modeled-information-format/.github/.github/workflows/reusable-secrets.yml@9011068f67e68245e402fbe75464bd3251512d76 # main, 2026-12-28
+
+  # osv-scanner and dependency review
+  dependencies:
+    if: ${{ !github.event.repository.private }}
+    permissions:
+      contents: read
+      security-events: write # uploads the findings
+      actions: read
+    uses: modeled-information-format/.github/.github/workflows/reusable-sca-osv.yml@9011068f67e68245e402fbe75464bd3251512d76 # main, 2026-12-28

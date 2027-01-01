@@ -1,0 +1,24 @@
+{
+   "schemaVersion": 2,
+   "mediaType": "application/vnd.oci.image.index.v1+json",
+   "manifests": [
+      {
+         "mediaType": "application/vnd.oci.image.manifest.v1+json",
+         "size": 509,
+         "digest": "sha256:ed6c036cded2bfe1173dac3942b2772a4bc2e9c0b55c12d3cc70e24260dbd506",
+         "annotations": {
+            "kind": "dev.cosignproject.cosign/image"
+         },
+         "artifactType": "application/vnd.example.pack.v1"
+      },
+      {
+         "mediaType": "application/vnd.oci.image.manifest.v1+json",
+         "size": 558,
+         "digest": "sha256:c1acc9b776923302dc3a1d85c3c4bbf413c055cd90dbabed5dc4716a75a83f45",
+         "annotations": {
+            "kind": "dev.cosignproject.cosign/sigs"
+         },
+         "artifactType": "application/vnd.oci.image.config.v1+json"
+      }
+   ]
+}

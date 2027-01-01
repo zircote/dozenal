@@ -1,0 +1,20 @@
+# Build output
+/target/
+
+# Local settings and secrets
+.env
+.env.*
+.mcp.json
+*.pem
+*.key
+
+# Editors and operating systems
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Logs and coverage
+*.log
+*.profraw
+lcov.info

@@ -1,0 +1,230 @@
+# Workspace root. Members live under crates/ and are listed by name.
+[workspace]
+resolver = "3"
+members = [
+    "crates/mcpref-core",
+    "crates/mcpref-content",
+    "crates/mcpref-content-oci",
+    "crates/mcpref-resources",
+    "crates/mcpref-prompts",
+    "crates/mcpref-skills",
+    "crates/mcpref-tasks",
+    "crates/mcpref-apps",
+    "crates/mcpref-server-card",
+    "crates/mcpref-events",
+    "crates/mcpref-completion",
+    "crates/mcpref-input",
+    "crates/mcpref-subscriptions",
+    "crates/mcpref-tools",
+    "crates/mcpref-stdio",
+    "crates/mcpref-http",
+    "crates/mcpref-auth",
+    "crates/mcpref-https",
+    "crates/mcpref-telemetry",
+    "crates/mcpref-example",
+    "crates/dozenal-core",
+    "crates/dozenal-custom",
+    "crates/mcpref-events-webhook",
+    "crates/mcpref-testkit",
+    "crates/mcpref-server",
+    "crates/dozenal",
+]
+# The program. `cargo run` starts it, and not the sample program that `mcpref-server` has for its tests.
+default-members = ["crates/dozenal"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT"
+repository = "https://github.com/zircote/dozenal"
+
+# Declare each dependency once, at full precision, with only the features used.
+[workspace.dependencies]
+async-trait = "0.1"
+axum = { version = "0.8.9", default-features = false }
+bytes = "1"
+aws-lc-rs = { version = "1.20.0", default-features = false, features = ["aws-lc-sys"] }
+base64 = { version = "0.23.1", default-features = false, features = ["std"] }
+clap = { version = "4.6.10", default-features = false, features = ["std", "help", "usage", "error-context", "derive", "env", "string"] }
+flate2 = { version = "1.2.0", default-features = false, features = ["rust_backend"] } # Pure Rust: no C library comes with it.
+getrandom = "0.4.4"
+hmac = { version = "0.13.0", default-features = false }
+http = "1"
+hyper = { version = "1.13.1", default-features = false, features = ["http1", "server"] }
+hyper-util = { version = "0.1.22", default-features = false, features = ["http1", "server-graceful", "service", "tokio"] }
+jiff = { version = "1.1.1", default-features = false, features = ["std"] }
+jsonschema = { version = "0.68.0", default-features = false }
+jsonwebtoken = { version = "12.0.0", default-features = false, features = ["aws_lc_rs"] }
+rcgen = { version = "0.14.12", default-features = false, features = ["aws_lc_rs", "pem"] }
+# Exact, because its interface changes often. Read its changes before raising it.
+rmcp = { version = "=3.17.1", default-features = false, features = ["server"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std"] }
+schemars = { version = "1.2.3", default-features = false, features = ["derive", "std"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+serde_path_to_error = "0.1.20"
+sha2 = { version = "0.11.3", default-features = false }
+tar = { version = "0.4.47", default-features = false } # Without `xattr`: the server never unpacks an archive to disk.
+thiserror = "2.0.27"
+tokio = { version = "1.55.1", default-features = false, features = ["rt-multi-thread", "sync", "time"] }
+tokio-util = { version = "0.7.18", default-features = false }
+toml = { version = "1.2.3", default-features = false, features = ["parse", "serde", "std"] }
+tower-http = { version = "0.6.11", default-features = false, features = ["cors", "timeout"] }
+tracing = { version = "0.1.45", default-features = false, features = ["std"] }
+tracing-subscriber = { version = "0.3.24", default-features = false, features = ["registry", "std"] }
+opentelemetry = { version = "0.33.1", default-features = false, features = ["trace"] }
+opentelemetry-http = { version = "0.33.1", default-features = false }
+opentelemetry-otlp = { version = "0.33.1", default-features = false, features = ["http-proto", "trace"] }
+opentelemetry_sdk = { version = "0.33.1", default-features = false, features = ["trace"] }
+prometheus-client = "0.26.0"
+ureq = { version = "3.6.1", default-features = false, features = ["_aws-lc-rs", "rustls-no-provider"] }
+webpki-root-certs = "1.0.12"
+yaml_serde = "0.10.7"
+
+[workspace.dependencies.mcpref-core]
+path = "crates/mcpref-core"
+version = "0.1.0"
+
+[workspace.dependencies.mcpref-content]
+path = "crates/mcpref-content"
+version = "0.1.0"
+
+[workspace.dependencies.mcpref-content-oci]
+path = "crates/mcpref-content-oci"
+version = "0.1.0"
+
+[workspace.dependencies.mcpref-resources]
+path = "crates/mcpref-resources"
+version = "0.1.0"
+
+[workspace.dependencies.mcpref-prompts]
+path = "crates/mcpref-prompts"
+version = "0.1.0"
+
+[workspace.dependencies.mcpref-skills]
+path = "crates/mcpref-skills"
+version = "0.1.0"
+
+[workspace.dependencies.mcpref-tasks]
+path = "crates/mcpref-tasks"
+version = "0.1.0"
+
+[workspace.dependencies.mcpref-apps]
+path = "crates/mcpref-apps"
+version = "0.1.0"
+
+[workspace.dependencies.mcpref-server-card]
+path = "crates/mcpref-server-card"
+version = "0.1.0"
+
+[workspace.dependencies.mcpref-events-webhook]
+path = "crates/mcpref-events-webhook"
+version = "0.1.0"
+
+[workspace.dependencies.mcpref-events]
+path = "crates/mcpref-events"
+version = "0.1.0"
+
+[workspace.dependencies.mcpref-completion]
+path = "crates/mcpref-completion"
+version = "0.1.0"
+
+[workspace.dependencies.mcpref-input]
+path = "crates/mcpref-input"
+version = "0.1.0"
+
+[workspace.dependencies.mcpref-subscriptions]
+path = "crates/mcpref-subscriptions"
+version = "0.1.0"
+
+[workspace.dependencies.mcpref-tools]
+path = "crates/mcpref-tools"
+version = "0.1.0"
+
+[workspace.dependencies.mcpref-stdio]
+path = "crates/mcpref-stdio"
+version = "0.1.0"
+
+[workspace.dependencies.mcpref-http]
+path = "crates/mcpref-http"
+version = "0.1.0"
+
+[workspace.dependencies.mcpref-auth]
+path = "crates/mcpref-auth"
+version = "0.1.0"
+
+[workspace.dependencies.mcpref-https]
+path = "crates/mcpref-https"
+version = "0.1.0"
+
+[workspace.dependencies.mcpref-telemetry]
+path = "crates/mcpref-telemetry"
+version = "0.1.0"
+
+[workspace.dependencies.mcpref-example]
+path = "crates/mcpref-example"
+version = "0.1.0"
+
+[workspace.dependencies.dozenal-core]
+path = "crates/dozenal-core"
+version = "0.1.0"
+
+[workspace.dependencies.dozenal-custom]
+path = "crates/dozenal-custom"
+version = "0.1.0"
+
+[workspace.dependencies.mcpref-server]
+path = "crates/mcpref-server"
+version = "0.1.0"
+default-features = false
+
+[workspace.dependencies.mcpref-testkit]
+path = "crates/mcpref-testkit"
+version = "0.1.0"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+rust_2024_compatibility = { level = "warn", priority = -1 }
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+nursery = { level = "warn", priority = -1 }
+cargo = { level = "warn", priority = -1 }
+
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+module_name_repetitions = "allow"
+# `serde` writes an empty enum for a type without fields that refuses unknown names.
+empty_enums = "allow"
+must_use_candidate = "allow"
+redundant_pub_crate = "allow"
+multiple_crate_versions = "allow"
+assert_is_empty = "allow"
+# A tool's `run` is async because the trait is, also when that tool has nothing to wait for.
+unused_async_trait_impl = "allow"
+
+# No debug information: each of the many test programs links faster without it. A failed test still names its file
+# and line. For a debugger or line numbers in a backtrace, set `CARGO_PROFILE_DEV_DEBUG=true` for that one run.
+[profile.dev]
+debug = false
+opt-level = 0
+
+# `unwind`, not `abort`: one faulty tool must not stop the server.
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "unwind"
+strip = true

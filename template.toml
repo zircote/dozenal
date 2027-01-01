@@ -1,0 +1,368 @@
+# The record of the template that this project was made from. Generation and the update write it.
+# Do not edit it. `scripts/check-template-crates.mjs` compares the crates of the template with it.
+version = "0.1.0"
+commit = ""
+name = "dozenal"
+namespace = "com.zircote"
+description = "Duodecimal (base-12) number, text-word, string-blob, and dozenal assistant"
+features = ["stdio", "http", "tools", "resources", "prompts"]
+
+[crates.mcpref-apps]
+digest = "sha256:6e64f333c3d4fe9ab424a5f205ab4afa0b41de1c59a78c174dd218dfcda4a654"
+
+[crates.mcpref-apps.files]
+"Cargo.toml" = "sha256:e65caeba19445a50aa6f72b32018414822f0ed01768ec53987de48c74952f882"
+"src/check.rs" = "sha256:b7532931bb0861afbac4ed4918223898b6cae59e91ffcc42616426f73f75e36e"
+"src/lib.rs" = "sha256:24bebaddbad1a92d2a1a674ff8f1bb918ad34ef0715232860084c07a90ea2225"
+"src/page.rs" = "sha256:9979ab7a5255807fbf7b6c7d9cef5cdc00ac2a3e65d1387b9a09a8b5a99479a5"
+"src/pages.rs" = "sha256:a4aa3d2be83f14d3362783a5bb2729b4c2a2bea7a8bb3c3be14f466ca9aa6b5b"
+"tests/apps.rs" = "sha256:caba10b5d972a65489d5718c38d050b41ccb376359049b09f67c944856001392"
+"tests/page.html" = "sha256:3bea1efb7da0c528033a0a98f1d005d5ef69eb71f034c8b387af4603c54f14ae"
+
+[crates.mcpref-auth]
+digest = "sha256:6701fbcff8eb5d48e58389e8ba9debfcff45e540a5a7a5077dc4e29f0ab05d0b"
+
+[crates.mcpref-auth.files]
+"Cargo.toml" = "sha256:cae79bf43e3e4d278520cbb509c15c42fa995f7bb26700d7182a79a5eb0addc5"
+"src/extension.rs" = "sha256:6d3e1e9513a29213a07c00d497780e8e89d9d92eb04d8f4551df23f1dca7f366"
+"src/keys.rs" = "sha256:1b09b6a8ebbf9599300bcedd0583b11be1a6ede3d45435adcac9360debfa2603"
+"src/lib.rs" = "sha256:40ad235a9152ef5a73f130e374789033805e652af236bafc89610e2f94c92d49"
+"src/settings.rs" = "sha256:80c20913b9d041fe02fba6dd08dcff0d851b9c2399592850849ff7075425fd57"
+"src/token.rs" = "sha256:6c26b30c16673277e4c36882f8e82fc20283edb9dbbc0be741a1e3f5b1cdfa89"
+"tests/issuer/mod.rs" = "sha256:39e9221bacf7ebd994ae429391df36876cf0e7d1e057f10ed30b090ea20a29cc"
+"tests/tokens.rs" = "sha256:d836a5df25bb57ae62a1e56148860406eec5959695bf3317ff820f615b09bb65"
+
+[crates.mcpref-completion]
+digest = "sha256:e08bae6169fc59e8681e675795242c0ff36af558aa22a1e42000976def2182e0"
+
+[crates.mcpref-completion.files]
+"Cargo.toml" = "sha256:d2cb0225cd3fd8cdc5e07ccf7a553cb9410f01e952f1dd96c7475981f6e345da"
+"src/lib.rs" = "sha256:4ad910f29ec5c61acdafed604257708e67baba0b385a9ea645c3dd2f56bef32b"
+"tests/completion.rs" = "sha256:359f880731da68d6bf37566b63c440354e97b09b6b50e7aeb4b8bb10323c87d3"
+
+[crates.mcpref-content]
+digest = "sha256:63036efb28eb41ad87f7048c47b728baee5936dab5f97636e51040a3dbbce31f"
+
+[crates.mcpref-content.files]
+"Cargo.toml" = "sha256:571ac1f5ed8f10dfac12c69af8dff355c74295226b59df8b9e06b1d0fea00e55"
+"src/describe.rs" = "sha256:e5d6a37fea27bf446fae0caa9d18b6fe24bcfc49d401396c934d48ab419b6917"
+"src/lib.rs" = "sha256:cbde7b351966f552039e9e5804bc30d6b4cff297f665d0c6c6c38f1a3ae7b8b3"
+"src/read.rs" = "sha256:5caf1f1cf924372f27499c162a80732630f14aad5eadd72774d569e0bc06c7dd"
+"tests/read.rs" = "sha256:c52a066e13bfcf236b362db4931c6b07f4ca30765f72f81044b932471e5e8d61"
+
+[crates.mcpref-content-oci]
+digest = "sha256:18c1736364675b680013f8936e451a6c27e0cead4917fdc67a5a111e22c09ae5"
+
+[crates.mcpref-content-oci.files]
+"Cargo.toml" = "sha256:e0416c7e9b407fe442f72a2d236baf93d1280ac0d3493baf35a680bf334cff14"
+"src/digest.rs" = "sha256:9e6b06b9be1b93aa08bdddb1cf9b30c5fc13143b414d73aec0fc0ca7b0ff3f3e"
+"src/domains.rs" = "sha256:28e067fddb53c5aea87e7e15ecbbd448a713e5a1c4d335f78dead78575c055da"
+"src/error.rs" = "sha256:af9f0d452a0ee58300a924939ad0586d18e43a06ef8d7ee72bd30c7a10a9efe8"
+"src/fetch.rs" = "sha256:8729a77c8050a0748d21ab2a19af66669f6646928211c3a96a50cda07e50eeb6"
+"src/layout.rs" = "sha256:be5ee6f2b4f46206667df0833bac316c1696b1d79a400dc3346f3c79f4a08115"
+"src/lib.rs" = "sha256:c0999b81d9a717b3ca3ea525d0111a32a06b2ef2f42935c70e48bda4604f1893"
+"src/limits.rs" = "sha256:30101016fc5538467914040e098fc302ec3f4bece11f76437b38a1c451ec77f3"
+"src/map.rs" = "sha256:2e4cb8f11bc4ea03af452abead016fe9abc71a5acaa915a199b09ffb99338b0c"
+"src/mount.rs" = "sha256:c16839ea429716f3e9231e1eecc616e104f640bb00b9fe798b0cadb3f45474eb"
+"src/runtime.rs" = "sha256:d88cfbf3f78de30f5e13540dbfeed196465633afb47b36335206dc63da177e6b"
+"src/signature.rs" = "sha256:22c3befaa542815aa06b8b3998ed859042dc264a324c67ff44d88ef9c09154f6"
+"src/tree.rs" = "sha256:84d2b8054ff22e5b071b63ed29a924738d5ca4a7419b46075cfa9f7e4011483a"
+"tests/digest.rs" = "sha256:164b1196051837e8f8050242d22439ee47b7e6e2eb80b6ebef9e22fda57f2d18"
+"tests/domains.rs" = "sha256:dab25a6655ece5e3dd44ed45360a34a7c9506e92a62009bdd6451b3877586037"
+"tests/fetch.rs" = "sha256:1669292816ea10791719de49b1169a8d4a1f44a870fcc4219ddd3bd748198bef"
+"tests/fetch_real.rs" = "sha256:ca0020625d53a02d0aa78ba9aed80216ac9868de6c32cbb79f7cd04d6847fff2"
+"tests/fixtures/cosign-3.1.7/blobs/sha256/0dc3f30f6fef2179d3889d4133d9f5e1faa79dc6c7e9a3101ee0ee1bdaad05c6" = "sha256:0dc3f30f6fef2179d3889d4133d9f5e1faa79dc6c7e9a3101ee0ee1bdaad05c6"
+"tests/fixtures/cosign-3.1.7/blobs/sha256/44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a" = "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+"tests/fixtures/cosign-3.1.7/blobs/sha256/a175f985edf0b865fc067cbddc78c9d9c2a6fd62b9fa9a4345c958cce547d581" = "sha256:a175f985edf0b865fc067cbddc78c9d9c2a6fd62b9fa9a4345c958cce547d581"
+"tests/fixtures/cosign-3.1.7/blobs/sha256/bdfd52ebab6510aff64a5f977e015fbdf0dda94be20062a4b6f445477dd1cf80" = "sha256:bdfd52ebab6510aff64a5f977e015fbdf0dda94be20062a4b6f445477dd1cf80"
+"tests/fixtures/cosign-3.1.7/blobs/sha256/c1acc9b776923302dc3a1d85c3c4bbf413c055cd90dbabed5dc4716a75a83f45" = "sha256:c1acc9b776923302dc3a1d85c3c4bbf413c055cd90dbabed5dc4716a75a83f45"
+"tests/fixtures/cosign-3.1.7/blobs/sha256/ed6c036cded2bfe1173dac3942b2772a4bc2e9c0b55c12d3cc70e24260dbd506" = "sha256:ed6c036cded2bfe1173dac3942b2772a4bc2e9c0b55c12d3cc70e24260dbd506"
+"tests/fixtures/cosign-3.1.7/cosign.pub" = "sha256:e81d14599469156f29da85937bd4ac75a48287aabf775de266a3717a5cdd58e1"
+"tests/fixtures/cosign-3.1.7/index.json" = "sha256:662b3b1705891be84c0e97b5b1d0ed3e9520cd60acbbf7d489d7182e93ed0b1b"
+"tests/fixtures/cosign-3.1.7/oci-layout" = "sha256:b66dbb27a73334db6ac9c030475837bd7f4472d835c72b2360534b203edce6cb"
+"tests/layout.rs" = "sha256:5e956683a3e59f25b6fdfa7f4675b3befb7223e74efb807e87c35812f64303e3"
+"tests/limits.rs" = "sha256:992b842f439b7a1480c93fdd96d8f63ffa6cdde6ed96bb59c21f31d8306a60c7"
+"tests/map.rs" = "sha256:a43323fc6137b14d5cb53156f3da5cac12bf5f0956b7aa0de436fd0b6203227a"
+"tests/mounts.rs" = "sha256:55edcd9528f7efb320301183d583eaac3d3755427989a125940031f833684db0"
+"tests/runtime.rs" = "sha256:d5f439d69ab30812f6f13fb755a7ccdc21519ddec7ecbea6525ec6c9ddec199b"
+"tests/runtime_fetch.rs" = "sha256:fc6d2b1be9aae94c8372d14c8618b44aa16ccf41e549313a4fc582e97479d55c"
+"tests/signatures.rs" = "sha256:fb1fd2e6505f731d8f65292dcf760770f9164406dd2e145b9a90bcada1f4b646"
+"tests/tree.rs" = "sha256:7e6b2e2985af0b739827f762108eb1437ce67e70cd4628c3aeb0f0111640d837"
+
+[crates.mcpref-core]
+digest = "sha256:b5826097f419c46286db2307f4c3bf9857a9885c86e234a097eeda3664ee0d99"
+
+[crates.mcpref-core.files]
+"Cargo.toml" = "sha256:1e2c83bfd17a5ef017fd09d729812c39a29668c55bad5679f9ae155048998db5"
+"src/audit.rs" = "sha256:ffd86a1fcc2addc35407fd0d6be16af0d1a9d4fced3c38f44e113b3b890927d7"
+"src/change.rs" = "sha256:8646aed4e930512729552a0546587b9fd2aa8d8a6eab123627e41d5c433c7d2b"
+"src/context.rs" = "sha256:effeb7e4fd3a6f68701284673e6d51b169a9dbcc5a47c4a606d5afd7e6db9a17"
+"src/error.rs" = "sha256:b8bb6bed8ce3f1c1f3f9a95b8d730aa3e7c271ba046d1aeb53ac0fc4c87e62cf"
+"src/identity.rs" = "sha256:3781cbac7548ee766c17cb15cbc72f232f24b7b4116bae24f21da84641ae1c21"
+"src/input.rs" = "sha256:ad6ad58e541e62d494f0c508ded9fe2a96f47471eb7c11455f04a8024f9ec785"
+"src/lib.rs" = "sha256:2c6a7c3ea518cc4ac24483c8130642f0726f32a1e5436dd4fc8ca2eb7461388e"
+"src/log.rs" = "sha256:6ebcfbcbffab6d36e916ebcf1053a9a7a37b162552bb050c0ebf484cd03f9cd1"
+"src/page.rs" = "sha256:a4fcf2b0a0e25ee34fb0bb9dbf58676e1f15ee888aed82759c3f79ee4d8a577c"
+"src/panic.rs" = "sha256:ee8f9d2aac4fe55c6c02871ac9c826b406afc4a3216fab4ddfb501e4686db741"
+"src/provider.rs" = "sha256:e92c1280cec8885c75fe101f2909c593091bca05d26825a50e3785db3a610130"
+"src/server.rs" = "sha256:c443ab47033b48c60d3027c9dbd83a59e6791ff93568625eb30cc2cc4d271eac"
+"src/task.rs" = "sha256:797802a6812fb326ba6401242294497a1ec0084f60ed39e1facee2c27c79fd5c"
+"src/trace.rs" = "sha256:0e341ac4abf8b015f652a82170e6b0366034c40de8c86f6493fd4b16f8a261a3"
+"tests/audit.rs" = "sha256:3c7fcb7e32facc3e72ed4d3a07ac144a3053fb98c69f27beab47b4dbeb21f6ce"
+"tests/identity.rs" = "sha256:2153c8474570a2aa519435e91e0786d6aecce98fb65819765052e5ccfec81c4d"
+"tests/log.rs" = "sha256:c4783fecb02dbf0756d3d885428ec3f260b5ff583458f9393973db8c147dbb5a"
+"tests/log_stuck.rs" = "sha256:ba714d311b4cd9560946a3f983abb21f562cb8f24f22bf260fa83bce1771d291"
+"tests/notices.rs" = "sha256:3663aad9632b9bc2a565636669d7dcb62e562e5d249a394402784f2fd01054a6"
+"tests/page.rs" = "sha256:3e111af4c665f2c5219c36b13aeb79c26c14ce92c5f60ef2ee2961e0b81189ab"
+"tests/server.rs" = "sha256:ceea0c396ede23770a6aa9a4dca3e93f5c72b7dc93cfeb5616d4a4ad04883bbb"
+"tests/tasks.rs" = "sha256:11714011e538492699d16ce9efef3a270c49efb2122034d2261a2eec2185a6c3"
+"tests/trace.rs" = "sha256:33aeee0b4da67e10e8c37a144aa40f76fabb095d68991603d750959feaeadc5b"
+
+[crates.mcpref-events]
+digest = "sha256:79492f4e284b58edc07c6e990c37f89ee3b34cb30e33d99787f8f1117f50a5df"
+
+[crates.mcpref-events.files]
+"Cargo.toml" = "sha256:73d528d57f1773e7c15d1c37430533bd3391a74d7d9fb9e286e517117f256c50"
+"src/author.rs" = "sha256:0b56cbe6446319468b513e846a5877fd438e4757944915d20a55e274859e0ad2"
+"src/delivery.rs" = "sha256:acb2ca76e4772a1a19631015f38dbfbad2416d162a90b986bd95a66aa3208d89"
+"src/event.rs" = "sha256:b012d02efca5f69d5c429bb95dbfe048c61b52463b2872ee88e12de20cd230a6"
+"src/fault.rs" = "sha256:ecc91a2d95a97111a1f3bd3844460638773f86535cac1580b5fa5a7711ed7a14"
+"src/feed.rs" = "sha256:5aa612a64645e8a72c45ea376f7200421c497a861ebc160004a8dedc9562afd6"
+"src/lib.rs" = "sha256:9e154a5b78a6fdb04b796c9afd30d6415b1f38d3e14415a8cac2ebfbd49d0e1f"
+"src/places.rs" = "sha256:43faf366cdc5c676ad49704c3e03b692ac9022356d88f664b85e392b958ed510"
+"src/provider.rs" = "sha256:aa955bb245761ffcd4447cc75b97378e4aa931fb6d0ec1fafa859a27b131da78"
+"src/registry.rs" = "sha256:ef559ad2e8ba50e7a2d1aec2ad620612e47988569edd4061566d2bcf752d86e8"
+"src/stream.rs" = "sha256:2b89db69b63fbea61c74b502bd8fc847cadd756ac32b60095af44c51b0a41326"
+"tests/README.md" = "sha256:2ef88eb27b254ab4b4156509733d9157529ea8645b3cc07aba06cefe9b822564"
+"tests/events.rs" = "sha256:4dce47fbb52958cd053653fba9f07e3dbccf583803f7a88b3b05e44aea155075"
+"tests/events.schema.json" = "sha256:9ddab07ffa16820170ba750fb535de99404aba9798959c7ae70bb43a4f017a68"
+
+[crates.mcpref-events-webhook]
+digest = "sha256:a1b0bd7eec49e93c1f90f1ff58847879722b86d06a621fa044a5b4ffa537e4df"
+
+[crates.mcpref-events-webhook.files]
+"Cargo.toml" = "sha256:67886f7b416fde40e607f766299b427a3e347e86c6ce108590e56a10cb973841"
+"src/address.rs" = "sha256:5781085aa58f0b5566c8a157f23e8492939daf5aeac816fbf8bc990b424544a1"
+"src/identity.rs" = "sha256:778ce3d5930b5b62b92fe27d0d76feff1aae6d5cb1a79cdbcc8ad41c20ac8fb4"
+"src/lib.rs" = "sha256:17b0902a0457ddb56cf1865bd3e320aef5bc02464abb6766c34530a22594bc4e"
+"src/line.rs" = "sha256:30a992205505dc838681e46fbf5284cac65899f8a04bc284b0dd285f5c6cef12"
+"src/message.rs" = "sha256:9be8f19086d19c7e933d93a50df1ef99d5c8ea1678c4a35d46984df616964acf"
+"src/pace.rs" = "sha256:48192c3b00d67bccbf3aecf4db34ef1d457169fb6e115f38e7e6db5ba0c66b55"
+"src/post.rs" = "sha256:df7e30002fecdaaad5f52c8b859b1195e4acf6bb4435cff745032a12e2654a26"
+"src/secret.rs" = "sha256:948f6caa3f44e57faab8b321af3608b945584718f1d6e9c04f3e79536d8c1595"
+"src/store.rs" = "sha256:bd5096215210eb58bc64037de0aa29e670353213b5fe32b9f5fc8c5d75768f02"
+"src/webhooks.rs" = "sha256:d32970741f039351bf49c41955f64e2bc5a70525b3c9f84a8f4feb91f4afb309"
+"tests/webhooks.rs" = "sha256:d7f71a32f128580e355c1b4be18757529af82f0efb2b913177889a50d223868a"
+
+[crates.mcpref-example]
+digest = "sha256:e68a41546d05dc877440c1009cef78928806461d23342765abbb02b30bbdad8d"
+
+[crates.mcpref-example.files]
+"Cargo.toml" = "sha256:f990fe2397808ee8537366c80736a277f16a645b10411a5680ff783bae6c4f5a"
+"src/lib.rs" = "sha256:6df9b194f2312fa2425d741d7898fc11ba7a3d35264af3770a9767b40851a2bd"
+"tests/notes.rs" = "sha256:cbaf51d66ea67d5d4d333c99d1b3d48ba84569ef1c92f6671a8de29aedada19e"
+
+[crates.mcpref-http]
+digest = "sha256:afaa93d32c8ea0866bdbf71ea531c9604d0cdcf1b34e5b25ee6ae3cbea1e5b7c"
+
+[crates.mcpref-http.files]
+"Cargo.toml" = "sha256:b66a18c23dc098e1825132b3d8818300999b0e9a4437ac78dd4d4dec16cb91f9"
+"src/address.rs" = "sha256:17c5a3cfae67d0aef51d52e7f32c29ea7c11de3ae66654bc1c4d0f56ea720637"
+"src/document.rs" = "sha256:9215dc17476bb5997568deaf755b475c3fb6bdd88fcb021e484dfa056c2bf0c0"
+"src/guard.rs" = "sha256:1f90823cdf11a8e76f21f335b4ab0053f830837f6ba889d49dbdb599fc84f2a2"
+"src/lib.rs" = "sha256:6627fedd9a0352fc0f039d21e6405f733da4345c64be41eba4d04adf2d352062"
+"src/routes.rs" = "sha256:ce20ed43e23dab42f198f28e66e49686e82237adb2d0f5cb2b7624084d7d6e95"
+"src/serve.rs" = "sha256:c718bbc9284b782c5f5ad4c4edaa21867616706205a21dfba7e48c03cf2e9da4"
+"src/settings.rs" = "sha256:b03ec48f3257b86b680fad692be712e741ac38e2c5c07ecc5bd2f3514c882b05"
+"tests/guard.rs" = "sha256:4519be98b12f2817ffbae9481ec9aca04ced201617a2cb680ea7767584705746"
+"tests/http.rs" = "sha256:df022dc5d5dfff710316f5d46734b8c8474eb4e00ffbc8756f411d7110d38afd"
+"tests/notices.rs" = "sha256:bc88fb2dedffef434cdefdb8e015eadcf0205ecc57d62414d366f6891b30f3e5"
+
+[crates.mcpref-https]
+digest = "sha256:d3d1c58bd79cdf29b56ec6abffed4ec5eecdbf6a37a142bb26b94892c30cb635"
+
+[crates.mcpref-https.files]
+"Cargo.toml" = "sha256:9cced4f7761b8bead58891fcdf945387b87ad1b5d3fe5aacc25036999a896d2e"
+"src/lib.rs" = "sha256:45492b3ef534c710a73000e9a62bf0d20239396bc09e5debc1bc20836aab6a11"
+"src/outside.rs" = "sha256:ad41010e92dc29902fffca32243dd2773d4d32c287c5c7154b74d9d112670c69"
+"tests/certificates.rs" = "sha256:352e3993b3c6c6ec9e6d0a1711cc9feabb1d0c5fae23a3ba7314554da58beb84"
+"tests/outside.rs" = "sha256:290bb675f3e3a244ad658fe0b035b28cb56f8721d3111c8355019563ea7af8a0"
+
+[crates.mcpref-input]
+digest = "sha256:fb782a6364608a1d08374bd6b8f2d474f300f17b7bf9c9966ea82ebd21200ce5"
+
+[crates.mcpref-input.files]
+"Cargo.toml" = "sha256:9dd2a6d3d336662e3851d5895fcdaadff3ef339c4ee9b82cea11d9399219cf1d"
+"src/ask.rs" = "sha256:3e4470a8853e743a7d16b9880bb1ac6f0aa2f01f9ee62ac25c2cdce071a9015a"
+"src/lib.rs" = "sha256:3c80ec70b7e347b8e1d62fbe5be2a69994bf34d33b697341688328e760ffd284"
+"src/signed.rs" = "sha256:9dcf15d33e1dc2521881e3961926dd05e1235ecedf621e2a4e21a1c22bf5de06"
+"tests/input.rs" = "sha256:fb65e2682d82e8fa4d67a8d381e882fe245d165658c4d8fdb5b777facd122931"
+
+[crates.mcpref-prompts]
+digest = "sha256:9e3f3217a442f67ea0663dc7244404fa19e82ef992a17bd7246279561c78d949"
+
+[crates.mcpref-prompts.files]
+"Cargo.toml" = "sha256:bfa8f097c5a55d5a00ab392a97ad22c74203c3c276bb45d5a73ed9bb9b5c9dc8"
+"src/files.rs" = "sha256:956f2d02b7f412746d944ef052933747eb500e3259603a2f4b69997ca9af62e5"
+"src/header.rs" = "sha256:0e75fcea5d58d5d9e6fb8edced57596fe542b30379ddddb0f16e05a3c8ad6120"
+"src/lib.rs" = "sha256:2cd7101a7524aeb0ec220320e517d9664f4e874fb7a4f0577f50d3b7279fba89"
+"src/text.rs" = "sha256:51563950fc756a6fa80b84217deec82a98cdca754c7bb16c9f90a3dc6f22c7a1"
+"tests/files.rs" = "sha256:22c9dc04a058dd67f37c0907c0e22b252ad393114601228c3722c1877cd0494b"
+
+[crates.mcpref-resources]
+digest = "sha256:20d9a94c991f26bd8b445fa53ddaefb3f8b82a98440b73b36441c50079339db5"
+
+[crates.mcpref-resources.files]
+"Cargo.toml" = "sha256:fd6b8a40493e30ef85d69fbc9a0ddca68602a20d938346f29c11d15e14783f8f"
+"src/about.rs" = "sha256:239c777d2b162258d5c06e9a0d40876b3214b80a5660a1cff84621d41da00867"
+"src/files.rs" = "sha256:542578ba50a15bdb76cefdf35d6d403e5d9f94198b4b980b1553687c0d740b48"
+"src/lib.rs" = "sha256:2be84a020b559d72c329043dc464a1f0cf16949ad949ad1b38db03b123dce0bd"
+"src/template.rs" = "sha256:345e14b7dbd961cd06439bdebf6df3b417358903e97382f2b0fb909fd88b7511"
+"src/uri.rs" = "sha256:62f81cfc123afcf4c7eade23fbbacd1b9d2cb55a169e4e1b30322416d2bf72c6"
+"tests/files.rs" = "sha256:1524cb291269c89bbcc415b690f8aa078bd8eceb07728a87b332fe0da3fb259a"
+
+[crates.mcpref-server]
+digest = "sha256:827187aec2fe14cd7ee71f6469d1badf362d8c69bcc5b1bdd2a31f37a8eea997"
+
+[crates.mcpref-server.files]
+"Cargo.toml" = "sha256:c558e71dcdd31e0a170ebe41ab5aa1c54c39ccf214c34e9608422c419de977e7"
+"src/app.rs" = "sha256:002efe4da8d204e4eae9253cd2cc7aa9b0bee2b8f77e87c71356ceeb1ab34e24"
+"src/cli.rs" = "sha256:75b72fc35af5ca2f9b4253b6c48ac4f9b8913b2fcc9d4192cb6ba37eed853868"
+"src/feature.rs" = "sha256:b18c661c1bfaf420ed317c35e1a2d6fd216d25ec2bb89d0759581b15a60ed6a9"
+"src/features.rs" = "sha256:eeb812ee65fdb141bca4041d0cd7a2c54495234fa8b3d5a18a8cc800daf6e88e"
+"src/features/apps.rs" = "sha256:ff94980025b3786a039ae52bf65d69db840834eda4e5648c03274121c4c9afe4"
+"src/features/auth.rs" = "sha256:c03ba60d7744b68046ee630dd2fac3594b455a4445d7d7b495c2d261e2a2d82e"
+"src/features/completion.rs" = "sha256:75f04bd63188f26f0c128736fd6c7ea9e8a7cc5bcd1f7f88fbe7a8449b7054cc"
+"src/features/content.rs" = "sha256:f5bfa55a7c9094d4a6d2a5dc0e606a110c3236cd98f8f50326966ec5db70972f"
+"src/features/content_oci.rs" = "sha256:2a46dfdccb4d468c3b2dfc678d9dfc3598942d8ed0ca53803ff7d63b8d442356"
+"src/features/events.rs" = "sha256:ecfeb900f1b81573bd3fc85c98b14787e41a99af0d73d2cbb7ee98433b3309fd"
+"src/features/events_webhook.rs" = "sha256:ff49db9a7e704ef84763cb069fc38e71a1d0e838fa7c27e9371b4d999896e07d"
+"src/features/http.rs" = "sha256:59b58e172bf6462815aaee0aebac7f7d47277426fa29f0dbd12ee841fa63a3cd"
+"src/features/https.rs" = "sha256:75de68756c60ddd7620b3685754b3e64d562110c928b6f986869a89c7f612e63"
+"src/features/input.rs" = "sha256:6e83afc8ef7dbe6f24ff186571201a73dd3e310bfe60b4c9fe146608463cb2d5"
+"src/features/prompts.rs" = "sha256:8b3996fef5e882699f4f2bd123275d7ffaecd8fcc4c857d9a32c57a7c5fcd1c2"
+"src/features/resources.rs" = "sha256:52d4a14cc4e025379deb89bc7fffe8c9111d3ab7a1bd189a880847048975273b"
+"src/features/server_card.rs" = "sha256:3a938a200a0f6109a678b43eea90ab6ddf0ce2d1bb120c7cc8edcd9d2c9c70a0"
+"src/features/skills.rs" = "sha256:0b4eda0230095488bfabedea9d558af65922e5312c4d6e1fc91e2d8def1a36b0"
+"src/features/stdio.rs" = "sha256:605ec64cf73e4fe8dec7ba94d7c5edecfc3d7ff94c171d9ae6ddd31395e7f65b"
+"src/features/subscriptions.rs" = "sha256:888e6fc6fee40eddbf7a32818f434add5d2d52c249c44d39b6562fd018379175"
+"src/features/tasks.rs" = "sha256:c7e379205fcff22529e8854ea1dccf9763390d6043636575d9414648b64a663a"
+"src/features/telemetry.rs" = "sha256:80512764b98edf7b5bb27cf3ca14700baee4067f405ac9b294e16550a20452e9"
+"src/features/tools.rs" = "sha256:9aed1a3f01fa5c7bdf6fcf75d3ee17b8085326b44dd29c69de44bb452c86e625"
+"src/lib.rs" = "sha256:47a444a1f22a4ff00abe59d5a4d40cd4971faa0a3067125cea4728b9df8018f1"
+"src/main.rs" = "sha256:3ea05031d8ba7cd4ba4269f8e0fdb4d1f7de1d001074e2c5feae026aed7cb9dc"
+"src/place.rs" = "sha256:67fbfd7b3a7443908af5709c8094c93e1ae85a5acfb9405b9b59d991250a6144"
+"src/problem.rs" = "sha256:ba4235c53aee4ead01b002f477d3955eaeb9589921f1f045f6fa3e1e511fed55"
+"src/start.rs" = "sha256:2e5b6d86b479857c4d4a287f1439940b41bbb1c6ae0f762ef05000ad6c0ebd1f"
+"tests/app.rs" = "sha256:6c7381c7ac3fccc58b0f0a9fa49a881c76722b40bf09fbcada9f561c073d94de"
+"tests/apps.rs" = "sha256:5ab3671b9cd12ddc113669e7a9dc85c3576456a21fd0c2973eeb6dbe734532c4"
+"tests/auth.rs" = "sha256:cbd72aa67597cfed5178b041a0e62185c674f3b2207a2fc31a013f63dd6c241b"
+"tests/content.rs" = "sha256:620f56b925ed8c5995b4a293fca90e442887db1503dc991ea899682d3bc8a0e7"
+"tests/errors.rs" = "sha256:d3f4b410f62543c822e3f4a28bf0c412ae29a0e0e07c8f9f1ac27d55333140a5"
+"tests/events.rs" = "sha256:64a9d40867621626bc48f4f4265adfdf0b26775198d741446a48c4e61622faf2"
+"tests/events_webhook.rs" = "sha256:3bdfd1d06b8384cac91d3e07b1d407157fd976b1aa61954112b4a21db6ceca9a"
+"tests/fetched.rs" = "sha256:9d56210f12f431736c5bdd0bc462e4cb81ca5fbe8f728edb30df54499fa2149d"
+"tests/http.rs" = "sha256:8bae3f7163925dc34f3036c48e8e5983fabe99c71844a03a3f087f890372cc41"
+"tests/http_state.rs" = "sha256:e3c72903e8dc39f9f158abeb0108ae6e03d20e786d4fd31c67303d8ef47d3fe8"
+"tests/input.rs" = "sha256:0387e95b56676ed1aa96fab12d12c68d093ebe0fabb0d774f34dd9722c3e5954"
+"tests/mounted.rs" = "sha256:898aba1729a7694a5bf57c198ded8cd21140cb9a435e7f88baca888e23823945"
+"tests/mounts.rs" = "sha256:e0bc8286dbafbec1ce069cd76bf09b0082cb67155c6aa683da1287eabed894d4"
+"tests/prompts.rs" = "sha256:4b808957a8310a4bba95b9f6d73d9e54762c837f905cf29d641c4ec2966e24fa"
+"tests/runtime_fetched.rs" = "sha256:2212dd90cce0f166b530f716766c4f83d31f13ed3d7486d632c18738b455a8eb"
+"tests/runtime_http.rs" = "sha256:9d0567156ca227afd5688f393ae6db9ad01b5ec3f9f47343013889808f253996"
+"tests/runtime_mounts.rs" = "sha256:a1aa8c6d4383fee657673a6b1042913c4283a0256716ea9cf63358e524403db9"
+"tests/safety.rs" = "sha256:c5e2f926348244a682832143ce20951d0af5a2f4910eaf00350a801c7decae31"
+"tests/samples.rs" = "sha256:beeece975dd71ea50ede3e318e93b77dca7e2e06c68d2f3c539d572dd73e8f5d"
+"tests/server_card.rs" = "sha256:07a92be47887e9b230de55cda03518908c9bad1a9b0a42f59747ac09f1acf992"
+"tests/signed.rs" = "sha256:eab46f4bdc207754567235e6498da1e7e23f31e5831f319331aaf0093fc4398a"
+"tests/skills.rs" = "sha256:7e5721c266ae0e9a08df03bb989fe65a272b7e1c0cd6f72ad425626764c50e58"
+"tests/start.rs" = "sha256:85566162dc8fcd4d8c97c254a9756373afb19fa75458ca815fe4b6cc3c3ef2ba"
+"tests/stdio.rs" = "sha256:0fbf9b7d327cda24ab7307e9f4ddec9d1912638153c5a4bde365ec870bad9e26"
+"tests/subscriptions.rs" = "sha256:46955f3699537030602bfff6f78878b8ea548a7f73cbb4b9758bef1ac01c0183"
+"tests/tasks.rs" = "sha256:39eac7555db91475d64f2c062f22e242147a187a7ad31807bf73b6c1958ad044"
+"tests/telemetry.rs" = "sha256:8c7e173c095527d8cc6f508973bc063b42c80f48d67b589bb231aa4b76707cdd"
+
+[crates.mcpref-server-card]
+digest = "sha256:a22df7962c544f9586e2204c4e92e2f3fb6cab35527e3e62537db23f81c28f04"
+
+[crates.mcpref-server-card.files]
+"Cargo.toml" = "sha256:692a3c591fcc6f01980fc50947ee5de1a066ecc37303d7fa1d9effb6643707a7"
+"src/lib.rs" = "sha256:a7f119b5f19fc282255730eab488b34f0ee90aa51599ae2c935ee5923131a5e3"
+"tests/README.md" = "sha256:18fc5ba437078e3032536e04bab76cf276f43c2a391b4ece1a23073f524ae7fa"
+"tests/card.rs" = "sha256:19e15764393f9eb775cfde3306186b51d540c16ff6bef310d3aaadea8bb68c1a"
+"tests/server-card.schema.json" = "sha256:8d17e2236f975a55d06ec2e6ff38f888fe656d51550e0ee4714ead8c3f610128"
+
+[crates.mcpref-skills]
+digest = "sha256:94004403738bb94a1f930f724d74baf376f982e8de6008ee3750b306ec22fcdd"
+
+[crates.mcpref-skills.files]
+"Cargo.toml" = "sha256:ffd9a92c4004d8e2e3587329df5f758465a69b4c06ade8379c32c86d5447672a"
+"src/files.rs" = "sha256:4744ee961227ddd0a969d74e53c27c314a844062849f6e4806db0549fc1117a9"
+"src/header.rs" = "sha256:37ed0139fe9db1b0d6b95b349471f1f6240756e5e7b290994a750a9e1e8c0cd0"
+"src/lib.rs" = "sha256:ac01d683af56d313489743c321b1fa6f0bc58916e162f2d6490f735ff50ee32c"
+"tests/files.rs" = "sha256:c544b7d339aa03934039a79fc4608ae0a48c268b04232594a26b723652e272d0"
+
+[crates.mcpref-stdio]
+digest = "sha256:8d5bc2f4a1e696564328145a8111389f3f87082ca9a0fdc10ed503ea12b84195"
+
+[crates.mcpref-stdio.files]
+"Cargo.toml" = "sha256:847a7a683cc2f3b0377c51171890491c31aa6fe1d1550bdf74b5b05d8b0c934a"
+"src/lib.rs" = "sha256:a4521c06b4480f8f2bae5f45c4fa59d297c0d1697d8b9ffccf7a41b85b1bc040"
+"tests/stdio.rs" = "sha256:2d2d1a252e7426347531282fefc9e0564f16a509bc79715b2fe505574ae2203e"
+
+[crates.mcpref-subscriptions]
+digest = "sha256:2889158c489f519f38cec7e404996a9641cda48851af4b313c7dd0f08b63dd71"
+
+[crates.mcpref-subscriptions.files]
+"Cargo.toml" = "sha256:bf3738c355eb38c136058c8bb2bd87a10d5ab50e95dc773c263376bc72c2d149"
+"src/lib.rs" = "sha256:bb8b43e4041569dd60257becfbd9cef5f68bd34dbc558e47745d2b4566b3b9e1"
+"tests/subscriptions.rs" = "sha256:a300162157ea1ef37bbd655c3bf93a48ae178f79412bf2ec335db3f66522ca26"
+
+[crates.mcpref-tasks]
+digest = "sha256:8d2777d685d865fa3582cd9d6c477248dc1cf3853e9faca8d551e5c5398b115c"
+
+[crates.mcpref-tasks.files]
+"Cargo.toml" = "sha256:d0596453073da3c3a7bbf9fb21f9f3e6b16cc07f988803e398847145c5ec768a"
+"src/ask.rs" = "sha256:f214f036dcaa86432681b379377765093269b33bca01c748261ea6f4111dc918"
+"src/lib.rs" = "sha256:af18342ddf88d7e60680e8e0d63a27c4690cb2f28a98dc4a4a56255193b29a71"
+"src/store.rs" = "sha256:4bb917483b59bcfa67da159d18daa1dcf0a6d85bcc574cc7a6a6f175f28c2146"
+"src/task.rs" = "sha256:433c08c301fe7723b12dc4202abe626f8a77ffde00e5b0cf53250bf5c55a140b"
+"tests/log.rs" = "sha256:648b7125adbd4cbecf9b398a538542f38b52d0892bf7e6a3da28318a740cd080"
+"tests/safety.rs" = "sha256:1685b7b2f5f6175ddcd7e8c55079a1c902a1017e545fd0ed4826bf7d3b14f078"
+"tests/tasks.rs" = "sha256:94438840409a3909b20184c21f86ec35724138c0b7b0a918ce76a40a3c0b5a53"
+
+[crates.mcpref-telemetry]
+digest = "sha256:a74b357ab52a6e71b4d9fee6f1c1b2becb22c8b6772e3e7705a88b6944eda96d"
+
+[crates.mcpref-telemetry.files]
+"Cargo.toml" = "sha256:3b88026246374e01bc2c16461a2d05f20dbd1b4e5baa2e30de1bd8191ac4047c"
+"src/lib.rs" = "sha256:f490fda05c0b61fa6dc44a97273c3cc96a8761ee881401c3b9b0fe23d4f15ab0"
+"src/metrics.rs" = "sha256:94a4dd765db8163eddd297fc1323ab38bf41044f45ff16ed15f633b762cf278b"
+"src/traces.rs" = "sha256:8286e94b7308ab4d63c12dba4aca9c689a96d03cc61d8e294a15d45a852646f8"
+
+[crates.mcpref-testkit]
+digest = "sha256:55de9c908af36bae8cafd4f409319a3c1840fdc310a20fa953b77e40dfe1b5c5"
+
+[crates.mcpref-testkit.files]
+"Cargo.toml" = "sha256:4a8a24ab80ae4735b5a82f2a2d23129d6a0d040026d18c21ac7bffffff87d5f7"
+"src/lib.rs" = "sha256:ceb005faee05ad402d083b6164e64c882e005f411c0da44216cd789cef80c296"
+"tests/check.rs" = "sha256:30c48c87c72cce59a053be5781e6c4b856cc73471c0ebfbd351d95545da10a4e"
+
+[crates.mcpref-tools]
+digest = "sha256:15d7f343d7779f402e140180698eea02256655a9229556568d52277465fe3574"
+
+[crates.mcpref-tools.files]
+"Cargo.toml" = "sha256:530c8434895915a7cf54d906389f7b3b239113ac0b44c0564a3fa386f08f4099"
+"src/error.rs" = "sha256:b213687c0a2178e196c504a27b4e78281200c5e7e95c781ba90196289f673b62"
+"src/input.rs" = "sha256:bbbad8a824fe36f2beec6ce00fd2da10f0e7e023290acb7b2fd298650ad5172b"
+"src/later.rs" = "sha256:f0ccccd4b0fcd59edddc5747adcf970aabe58d7890672ace5cbc92b57ebfe335"
+"src/lib.rs" = "sha256:0d6d355c029384f90a4ca320b9fa8638a8d1d696dc0b9de7a5aecbae8fc86b32"
+"src/output.rs" = "sha256:8b2e4fd7d217a437250ab2d43c3b6ed7c9fee297a176f30f711663a8ff9311e3"
+"src/pages.rs" = "sha256:88c9a131c6c8e9c9784cfb470945ea6bc72e415424eea9dedf778d76d65f1b13"
+"src/registry.rs" = "sha256:296a9de6029cbf62a3914fddcb3ba8a7d48949ac829d1c368611732bbe8523f3"
+"src/run.rs" = "sha256:ea22157dbae6cf18a8820cf2f4818b786b58221482f89b64913693c975ae45b8"
+"src/tool.rs" = "sha256:60e12e9b04200a30568af70b69a6928d78abb5b96464d8f73f059b40b26a00c5"
+"tests/arguments.rs" = "sha256:489748e2b34740f263b0dbf5d01f64e60f09eedc9a245d97a89709bb9c4615df"
+"tests/calls.rs" = "sha256:4947c5c3f572d421dfc5e98fc775a9776c6db2648a973256b94c98e92dbf8640"
+"tests/later.rs" = "sha256:5c07059b2ec0472a236233efb99d7208dae5d6f521cba10859a98aa8a698c317"
+"tests/pages.rs" = "sha256:b33cb38c271f45013694406b8cb937a0e3ca5ce99aa683f851f80e5da933e72d"

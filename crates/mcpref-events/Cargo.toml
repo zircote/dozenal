@@ -1,0 +1,32 @@
+[package]
+name = "mcpref-events"
+description = "The Events extension: news from another system, by polling and by streams"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+keywords = ["mcp", "server", "protocol"]
+categories = ["network-programming"]
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+jiff.workspace = true
+mcpref-core.workspace = true
+rmcp.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_path_to_error.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["macros"] }
+
+[dev-dependencies]
+jsonschema.workspace = true
+sha2.workspace = true
+tokio = { workspace = true, features = ["io-util", "test-util"] }
+tokio-util.workspace = true

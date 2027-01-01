@@ -1,0 +1,192 @@
+[package]
+name = "mcpref-server"
+description = "A Model Context Protocol server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+keywords = ["mcp", "server", "protocol"]
+categories = ["network-programming"]
+publish = false
+
+# The program of the template itself, with sample values, which the tests of this crate start. The program of
+# a project is built by a crate of its own, which calls `App`.
+[[bin]]
+name = "mcpref-server"
+path = "src/main.rs"
+doc = false
+
+# Leaves out a test when a feature that it needs is off.
+[[test]]
+name = "auth"
+required-features = ["auth"]
+
+[[test]]
+name = "content"
+required-features = ["resources", "stdio"]
+
+[[test]]
+name = "input"
+required-features = ["input", "stdio"]
+
+[[test]]
+name = "http"
+required-features = ["http"]
+
+[[test]]
+name = "http_state"
+required-features = ["http", "input", "subscriptions"]
+
+[[test]]
+name = "subscriptions"
+required-features = ["subscriptions", "example", "stdio"]
+
+[[test]]
+name = "mounted"
+required-features = ["content-oci", "prompts", "resources", "skills", "stdio"]
+
+[[test]]
+name = "mounts"
+required-features = ["content-oci", "resources", "stdio"]
+
+[[test]]
+name = "fetched"
+required-features = ["content-oci-fetch", "resources", "stdio"]
+
+[[test]]
+name = "signed"
+required-features = ["content-oci", "resources", "stdio"]
+
+[[test]]
+name = "runtime_fetched"
+required-features = ["content-oci-fetch", "example", "resources", "stdio"]
+
+[[test]]
+name = "runtime_http"
+required-features = ["auth", "content-oci", "example", "http", "resources"]
+
+[[test]]
+name = "runtime_mounts"
+required-features = ["content-oci", "example", "http", "prompts", "resources", "skills", "stdio", "subscriptions"]
+
+[[test]]
+name = "prompts"
+required-features = ["completion", "stdio"]
+
+[[test]]
+name = "safety"
+required-features = ["tools"]
+
+[[test]]
+name = "samples"
+required-features = ["example", "stdio"]
+
+[[test]]
+name = "skills"
+required-features = ["skills", "stdio"]
+
+[[test]]
+name = "start"
+required-features = ["resources", "tools", "stdio"]
+
+[[test]]
+name = "stdio"
+required-features = ["stdio"]
+
+[[test]]
+name = "apps"
+required-features = ["apps", "stdio"]
+
+[[test]]
+name = "server_card"
+required-features = ["server-card"]
+
+[[test]]
+name = "events"
+required-features = ["events", "stdio"]
+
+[[test]]
+name = "events_webhook"
+required-features = ["events-webhook", "stdio"]
+
+[[test]]
+name = "tasks"
+required-features = ["tasks", "stdio"]
+
+[[test]]
+name = "telemetry"
+required-features = ["telemetry", "example", "http", "resources"]
+
+# One feature for each optional crate. `crates/mcpref-server/src/features.rs` says what each one adds. The
+# program's crate has a feature of the same name for each, and passes it on.
+[features]
+default = ["stdio", "tools", "resources", "prompts", "example"]
+stdio = ["dep:mcpref-stdio"]
+http = ["dep:mcpref-http"]
+auth = ["http", "https", "dep:mcpref-auth"]
+telemetry = ["https", "dep:mcpref-telemetry"]
+# only: https
+# Turned on by each feature that makes requests to other systems. It serves nothing by itself.
+# end: https
+https = ["dep:mcpref-https"]
+tools = ["dep:mcpref-tools"]
+resources = ["content", "dep:mcpref-resources"]
+prompts = ["content", "dep:mcpref-prompts"]
+skills = ["resources", "dep:mcpref-skills"]
+completion = ["prompts", "dep:mcpref-completion"]
+input = ["tools", "dep:mcpref-input"]
+tasks = ["tools", "dep:mcpref-tasks"]
+apps = ["tools", "resources", "dep:mcpref-apps"]
+subscriptions = ["resources", "dep:mcpref-subscriptions"]
+# only: content
+# Turned on by each feature that reads files. It serves nothing by itself.
+# end: content
+content = ["dep:mcpref-content"]
+content-oci = ["content", "dep:mcpref-content-oci"]
+content-oci-fetch = ["content-oci", "mcpref-content-oci/fetch"]
+server-card = ["http", "dep:mcpref-server-card"]
+events = ["dep:mcpref-events"]
+events-webhook = ["auth", "events", "dep:mcpref-events-webhook"]
+example = ["tools", "dep:mcpref-example"]
+
+[lints]
+workspace = true
+
+[dependencies]
+clap.workspace = true
+jiff.workspace = true
+mcpref-auth = { workspace = true, optional = true }
+mcpref-completion = { workspace = true, optional = true }
+mcpref-content = { workspace = true, optional = true }
+mcpref-content-oci = { workspace = true, optional = true }
+mcpref-core.workspace = true
+mcpref-events = { workspace = true, optional = true }
+mcpref-events-webhook = { workspace = true, optional = true }
+mcpref-example = { workspace = true, optional = true }
+mcpref-http = { workspace = true, optional = true }
+mcpref-https = { workspace = true, optional = true }
+mcpref-input = { workspace = true, optional = true }
+mcpref-prompts = { workspace = true, optional = true }
+mcpref-resources = { workspace = true, optional = true }
+mcpref-server-card = { workspace = true, optional = true }
+mcpref-skills = { workspace = true, optional = true }
+mcpref-stdio = { workspace = true, optional = true }
+mcpref-subscriptions = { workspace = true, optional = true }
+mcpref-tasks = { workspace = true, optional = true }
+mcpref-apps = { workspace = true, optional = true }
+mcpref-telemetry = { workspace = true, optional = true }
+mcpref-tools = { workspace = true, optional = true }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["macros", "signal"] }
+tokio-util.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+jsonwebtoken.workspace = true
+mcpref-testkit.workspace = true
+rcgen.workspace = true
+rmcp.workspace = true
