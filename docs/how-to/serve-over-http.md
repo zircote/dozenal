@@ -1,4 +1,7 @@
 ---
+id: 8fd7ced8-36b7-4519-a23c-a371f1415b87
+type: procedural
+created: '2027-01-01T18:00:07-05:00'
 diataxis_type: how-to
 title: "How to serve clients over HTTP"
 description: "Let many clients use one server, safely."

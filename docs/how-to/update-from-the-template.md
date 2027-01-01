@@ -1,4 +1,7 @@
 ---
+id: 4b68b5b0-1b76-4b1a-9e6c-9ba395cc3961
+type: procedural
+created: '2027-01-01T18:00:07-05:00'
 diataxis_type: how-to
 title: "How to take an update from the template"
 description: "Replace the template's crates in a project with newer ones, and repair what is the project's own."

@@ -1,4 +1,7 @@
 ---
+id: 7329bf67-8869-40f3-a89d-4b3ec1be9f6e
+type: semantic
+created: '2027-01-01T18:00:07-05:00'
 diataxis_type: reference
 title: "Command line"
 description: "Options, defaults, and exit codes."

@@ -1,4 +1,7 @@
 ---
+id: e801af76-210d-4013-a7af-9fbf3a3e9384
+type: semantic
+created: '2027-01-01T18:00:07-05:00'
 diataxis_type: reference
 title: "Logs"
 description: "The fields of the log and the audit log."

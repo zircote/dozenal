@@ -5,6 +5,8 @@ created: '2027-01-01T22:59:00Z'
 modified: '2027-01-01T22:59:00Z'
 namespace: tutorials/getting-started
 title: Convert Your First Numbers and Text to Duodecimal
+description: Hands-on walkthrough of building dozenal-core and running your first base-12 conversions.
+diataxis_type: tutorial
 tags:
   - tutorial
   - dozenal
@@ -31,9 +33,10 @@ entity:
 
 # Convert Your First Numbers and Text to Duodecimal
 
-By the end of this tutorial you will have built `dozenal-core`, converted base-10
-numbers and written English number words into duodecimal (`ᘔ`/`Ɛ`), inspected an
-exact repeating fraction, and evaluated a base-12 expression from the terminal.
+By the end of this tutorial, you will build `dozenal-core` and convert base-10
+numbers and English number words into duodecimal (`ᘔ`/`Ɛ`). You will also
+inspect an exact repeating fraction and evaluate a base-12 expression in your
+terminal.
 
 ## Prerequisites
 
@@ -104,9 +107,9 @@ You should see:
 
 ## Conclusion
 
-You built `dozenal-core` and used it to translate written number words, inspect
-exact repeating base-12 fractions, and compute base-12 arithmetic. Next, consult
-the [dozenal-core Crate and MCP Tool Reference](../reference/dozenal-api-and-tools.md)
-for every option and tool schema, or read
+You built `dozenal-core` and used it to translate number words, inspect exact
+repeating base-12 fractions, and evaluate base-12 arithmetic. Next, consult the
+[dozenal-core Crate and Model Context Protocol (MCP) Tool Reference](../reference/dozenal-api-and-tools.md)
+for every option and tool schema. You can also read
 [Why Dozenal Uses Exact Rationals, Syllabics Defaults, and Guarded Blob Translation](../explanation/dozenal-design-and-exact-arithmetic.md)
 for the mathematical and linguistic reasoning behind these outputs.

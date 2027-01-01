@@ -1,4 +1,7 @@
 ---
+id: 02831048-e522-4f8f-b7ff-521dad83315e
+type: semantic
+created: '2027-01-01T18:00:07-05:00'
 diataxis_type: explanation
 title: "Understanding what keeps the server safe"
 description: "Which dangers the server guards against, why it refuses what it refuses, and what is left to you."

@@ -31,6 +31,13 @@ A Model Context Protocol (MCP) server in Rust. Read `README.md`, then `docs/READ
 - **Log no private text.** No arguments, content, or credentials, at any level.
 - **No credentials** in the repository, configuration, fixtures, or output.
 
+## Code navigation (LSP)
+
+- For questions about code symbols, use the LSP tool where names are ambiguous. ToolSearch with "select:LSP" loads it. Check its first answer with a text search.
+- Before using LSP, set the working directory to the root of the repository or worktree that holds the code.
+- Use one LSP instance per repository or worktree. Never let one instance span repositories.
+- To work in another repository, use a separate session or subagent rooted there. If you cannot, say so and use text search.
+
 ## Gates
 
 Run `just gate` once on the finished work, before it merges to `main`. Nothing else is required. Report

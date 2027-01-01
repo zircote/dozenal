@@ -5,6 +5,8 @@ created: '2027-01-01T22:59:00Z'
 modified: '2027-01-01T22:59:00Z'
 namespace: how-to/rust-crate
 title: How to Convert Numbers and Text Blobs with dozenal-core
+description: Use the dozenal-core Rust crate to convert base-10 numbers, number words, and mixed text blobs.
+diataxis_type: how-to
 tags:
   - how-to
   - rust
@@ -113,7 +115,6 @@ cargo test
 
 Your Rust code now performs exact duodecimal conversion and text-blob
 translation. Consult the
-[dozenal-core Crate and MCP Tool Reference](../reference/dozenal-api-and-tools.md)
-for all dialects, calculator functions, and unit helpers, or read
-[Why Dozenal Uses Exact Rationals, Syllabics Defaults, and Guarded Blob Translation](../explanation/dozenal-design-and-exact-arithmetic.md)
-for design rationale.
+[dozenal-core Crate and Model Context Protocol (MCP) Tool Reference](../reference/dozenal-api-and-tools.md)
+for all dialects, calculator functions, and unit helpers. For design rationale,
+read [Why Dozenal Uses Exact Rationals, Syllabics Defaults, and Guarded Blob Translation](../explanation/dozenal-design-and-exact-arithmetic.md).

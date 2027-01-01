@@ -1,4 +1,7 @@
 ---
+id: 1f440364-3813-49e9-8e70-178c0d2d52ae
+type: procedural
+created: '2027-01-01T18:00:07-05:00'
 diataxis_type: how-to
 title: "How to run the server in a container"
 description: "Build a minimal image, and connect a client to it."

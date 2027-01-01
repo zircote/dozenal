@@ -1,4 +1,7 @@
 ---
+id: 38858285-1944-41f1-a08d-4dbd7597bf0c
+type: semantic
+created: '2027-01-01T18:00:07-05:00'
 diataxis_type: reference
 title: "Errors"
 description: "Each problem that stops the program, and what to do."
@@ -85,6 +88,56 @@ the reason. If the reason is about the folder itself, `--skip-bad-content` does 
 | Status | Exit code | What to do |
 |---|---|---|
 | 400 | 4 | correct each file, or add --skip-bad-content to start without them |
+
+## mount-invalid
+
+**A mount cannot be used.** The message names every mount that breaks a rule, counted from 1, with what is
+wrong: a source without a `sha256` digest, an unknown key, a key given twice, an unknown `type` or `kind`, a
+domain that breaks the rule or that two mounts share, a `path` that has `..` or that the artifact does not
+hold, or more mounts than the limit. The mounts of `--mount` or of the variable are counted first, and then
+those of the file.
+
+A fault of the file of mounts names its line and what kind of fault it is. It repeats no value and no name of
+the file.
+
+| Status | Exit code | What to do |
+|---|---|---|
+| 400 | 2 | correct each mount; the reference page of mounts lists the keys and the rules |
+
+## artifact-invalid
+
+**An artifact cannot be loaded.** The message names the domain of each such mount, with the reason: the layout
+has no manifest with the digest, a file of it does not match its digest, a layer cannot be read, or the
+artifact holds more than a limit allows. For a mount of a registry, the reason can be that skopeo cannot be
+started, ended with an error, took too long, or wrote too much. For a mount with a key, the reason can also be that the key cannot be
+used, or that the artifact has no valid signature under it.
+
+| Status | Exit code | What to do |
+|---|---|---|
+| 400 | 4 | name the digest that the layout lists, build the artifact again, or raise a limit; --skip-bad-content does not help |
+
+## content-clash
+
+**Two sources give one name.** A mount gives a resource, a prompt, or a skill that the content folder or another
+part of the server gives too. The message names it. A mount puts its domain into each URI and each name, so a
+file in the content folder clashes only when its path or its name starts with that domain.
+
+| Status | Exit code | What to do |
+|---|---|---|
+| 400 | 2 | give the mount another domain, or rename the file in the content folder |
+
+## runtime-mounts-refused
+
+**Mounting at run time cannot be turned on.** The option `--allow-runtime-mounts` is given, and something that it
+needs is missing. The message says what: no `--runtime-source` names a source that a client may mount from, a
+source names nothing, has `..` in it, or is not a folder as a full path or with `./` at its start, the file of
+`--runtime-key` holds no key that can be used, the tools that write are off, several copies of the program can serve
+one client over the transport and `--single-instance` does not state that one copy runs, or the transport is `http`
+and no `--issuer` turns authorization on. A mount at run time lives in one copy of the program only.
+
+| Status | Exit code | What to do |
+|---|---|---|
+| 400 | 2 | name a folder of layouts with --runtime-source, add --allow-writes with --audit-file, and use the transport stdio, or http with --single-instance and --issuer; or leave out --allow-runtime-mounts |
 
 ## audit-file-missing
 

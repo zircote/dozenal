@@ -1,4 +1,7 @@
 ---
+id: 707b758c-6cec-4195-9a89-68157876a6a2
+type: procedural
+created: '2027-01-01T18:00:07-05:00'
 diataxis_type: how-to
 title: "How to add a feature"
 description: "Add a crate that can be turned on and off, such as an extension."

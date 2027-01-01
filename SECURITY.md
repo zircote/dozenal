@@ -2,7 +2,8 @@
 
 ## Report a vulnerability
 
-Do not open a public issue. Add here how to reach you in private.
+Do not open a public issue. Report security vulnerabilities privately through
+[GitHub private vulnerability reporting](https://github.com/zircote/dozenal/security/advisories/new).
 
 ## What this project can touch
 

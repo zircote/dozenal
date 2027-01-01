@@ -1,4 +1,7 @@
 ---
+id: 53d90099-2afc-45f4-b495-84bffcbdf793
+type: semantic
+created: '2027-01-01T18:00:07-05:00'
 diataxis_type: reference
 title: "HTTP"
 description: "Every path, header, status, check, and limit of the transport http."

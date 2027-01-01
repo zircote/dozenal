@@ -1,4 +1,7 @@
 ---
+id: dc5d8b81-1c73-4825-ae83-e337f6d94112
+type: semantic
+created: '2027-01-01T18:00:07-05:00'
 diataxis_type: explanation
 title: "Why the server is built from small crates"
 description: "Why the server is many small crates around a closed core, what happens to a request, and what this costs."

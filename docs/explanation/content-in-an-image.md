@@ -1,4 +1,7 @@
 ---
+id: 7c28d25d-ee61-4d07-b3f8-b1b1e250ce6d
+type: semantic
+created: '2027-01-01T18:00:07-05:00'
 diataxis_type: explanation
 title: "Why content travels in an image of its own"
 description: "What an OCI image is made of, why content travels in one of its own, and why the digest matters."

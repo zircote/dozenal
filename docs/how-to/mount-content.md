@@ -1,4 +1,7 @@
 ---
+id: 2b89620e-5032-40b6-a941-3148062a876b
+type: procedural
+created: '2027-01-01T18:00:07-05:00'
 diataxis_type: how-to
 title: "How to mount content"
 description: "Serve files from an image of their own."

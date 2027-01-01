@@ -61,6 +61,7 @@ jobs:
     permissions:
       contents: read
       security-events: write # uploads the findings
+      actions: read # required by reusable-secrets.yml
     uses: modeled-information-format/.github/.github/workflows/reusable-secrets.yml@9011068f67e68245e402fbe75464bd3251512d76 # main, 2026-12-28
 
   # osv-scanner and dependency review
@@ -70,4 +71,5 @@ jobs:
       contents: read
       security-events: write # uploads the findings
       actions: read
+      pull-requests: write # required by reusable-sca-osv.yml for dependency review comments
     uses: modeled-information-format/.github/.github/workflows/reusable-sca-osv.yml@9011068f67e68245e402fbe75464bd3251512d76 # main, 2026-12-28
