@@ -32,7 +32,7 @@ jobs:
         with:
           toolchain: stable
           components: clippy, rustfmt, llvm-tools-preview
-      - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2.91.10
+      - uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
         with:
           tool: just@1.59.0,cargo-llvm-cov@0.9.4,cargo-deny@0.22.1,shellcheck@0.11.0
           fallback: none
@@ -53,7 +53,7 @@ jobs:
 
   pins:
     if: ${{ !github.event.repository.private }}
-    uses: modeled-information-format/.github/.github/workflows/pin-check.yml@9011068f67e68245e402fbe75464bd3251512d76 # main, 2026-12-28
+    uses: modeled-information-format/.github/.github/workflows/pin-check.yml@29d86ac8ebdbc47f14619a7ac7781612322308be # main, 2026-12-28
 
   # Gitleaks and TruffleHog
   secrets:
@@ -62,7 +62,7 @@ jobs:
       contents: read
       security-events: write # uploads the findings
       actions: read # required by reusable-secrets.yml
-    uses: modeled-information-format/.github/.github/workflows/reusable-secrets.yml@9011068f67e68245e402fbe75464bd3251512d76 # main, 2026-12-28
+    uses: modeled-information-format/.github/.github/workflows/reusable-secrets.yml@29d86ac8ebdbc47f14619a7ac7781612322308be # main, 2026-12-28
 
   # osv-scanner and dependency review
   dependencies:
@@ -72,4 +72,4 @@ jobs:
       security-events: write # uploads the findings
       actions: read
       pull-requests: write # required by reusable-sca-osv.yml for dependency review comments
-    uses: modeled-information-format/.github/.github/workflows/reusable-sca-osv.yml@9011068f67e68245e402fbe75464bd3251512d76 # main, 2026-12-28
+    uses: modeled-information-format/.github/.github/workflows/reusable-sca-osv.yml@29d86ac8ebdbc47f14619a7ac7781612322308be # main, 2026-12-28
