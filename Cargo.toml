@@ -70,7 +70,7 @@ thiserror = "2.0.27"
 tokio = { version = "1.55.1", default-features = false, features = ["rt-multi-thread", "sync", "time"] }
 tokio-util = { version = "0.7.18", default-features = false }
 toml = { version = "1.2.3", default-features = false, features = ["parse", "serde", "std"] }
-tower-http = { version = "0.6.11", default-features = false, features = ["cors", "timeout"] }
+tower-http = { version = "0.7.1", default-features = false, features = ["cors", "timeout"] }
 tracing = { version = "0.1.45", default-features = false, features = ["std"] }
 tracing-subscriber = { version = "0.3.24", default-features = false, features = ["registry", "std"] }
 opentelemetry = { version = "0.33.1", default-features = false, features = ["trace"] }
