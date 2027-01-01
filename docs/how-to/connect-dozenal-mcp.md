@@ -5,6 +5,8 @@ created: '2027-01-01T22:59:00Z'
 modified: '2027-01-01T22:59:00Z'
 namespace: how-to/mcp
 title: How to Connect the Dozenal MCP Server to an AI Client
+description: Register the compiled dozenal Model Context Protocol server over stdio in Antigravity or Claude.
+diataxis_type: how-to
 tags:
   - how-to
   - mcp
@@ -32,8 +34,9 @@ entity:
 
 # How to Connect the Dozenal MCP Server to an AI Client
 
-Register the compiled `dozenal` MCP server binary over `stdio` so Antigravity,
-Claude Code, or Claude Desktop can invoke its five duodecimal tools directly.
+Register the compiled `dozenal` Model Context Protocol (MCP) server binary over
+`stdio` so Antigravity, Claude Code, or Claude Desktop can invoke its five
+duodecimal tools directly.
 
 ## Prerequisites
 

@@ -1,4 +1,7 @@
 ---
+id: 35c368a3-2260-41df-8f16-ddb32a7c8302
+type: semantic
+created: '2027-01-01T18:00:07-05:00'
 diataxis_type: reference
 title: "Names of the template"
 description: "Each place where a project keeps the name mcpref, and each place that takes the project's own name."

@@ -5,6 +5,8 @@ created: '2027-01-01T22:59:00Z'
 modified: '2027-01-01T22:59:00Z'
 namespace: explanation/dozenal-design
 title: Why Dozenal Uses Exact Rationals, Syllabics Defaults, and Guarded Blob Translation
+description: Design rationale behind arbitrary-precision rationals, ᘔ/Ɛ default glyphs, lexical profiles, and guarded blob translation.
+diataxis_type: explanation
 tags:
   - explanation
   - dozenal
@@ -71,50 +73,49 @@ A reduced fraction terminates in base $b$ if and only if every prime factor of
 its denominator divides $b$. Because $12 = 2^2 \times 3$ and $10 = 2 \times 5$,
 the two bases disagree on nearly every everyday decimal fraction. Thirds,
 sixths, and ninths repeat forever in decimal yet terminate in one or two digits
-in duodecimal (`1/3` becomes `0;4`, `1/9` becomes `0;14`). Conversely, almost
-every finite decimal currency amount or tenth carries a factor of $5$ in its
-denominator and therefore becomes an infinite repeating expansion in base 12:
-`19.95` equals `399/20`, which expands in base 12 to `17;Ɛ(4972)`.
+in duodecimal (`1/3` becomes `0;4`, `1/9` becomes `0;14`). Conversely, finite
+decimal amounts often carry a factor of $5$ in their denominator and repeat
+forever in base 12. For example, `19.95` equals `399/20`, which expands in
+base 12 to `17;Ɛ(4972)`.
 
-The obvious shortcut—parsing inputs into IEEE 754 `f64` and repeatedly
-multiplying the fractional part by `12`—breaks down immediately. Binary floats
-cannot represent `0.1` or `19.95` exactly, so floating-point noise leaks into
-trailing base-12 digits and makes true repeating cycles undetectable. To avoid
-both floating-point drift and extra third-party crate dependencies,
-`dozenal-core` implements a small, `#![forbid(unsafe_code)]` arbitrary-precision
-`BigUint` and reduced `Rational` type internally. Every decimal string,
-duodecimal string, vulgar fraction, and arithmetic expression evaluates as an
-exact ratio `p/q`, allowing remainder-cycle detection to distinguish exact
-termination from exact repeating periods and bounded rounding.
+The obvious shortcut is to parse inputs into Institute of Electrical and
+Electronics Engineers (IEEE) 754 `f64` floats and multiply the fractional part
+by `12`. That shortcut breaks down immediately. Binary floats cannot represent
+`0.1` or `19.95` exactly, so floating-point noise leaks into trailing base-12
+digits and hides true repeating cycles. To avoid both drift and extra external
+dependencies, `dozenal-core` implements a small, `#![forbid(unsafe_code)]`
+arbitrary-precision `BigUint` and reduced `Rational` type internally. Every
+decimal string, duodecimal string, vulgar fraction, and arithmetic expression
+evaluates as an exact ratio `p/q`. Remainder-cycle detection then separates
+exact termination from repeating periods and bounded rounding.
 
 ## Glyph dialects and the `E`-exponent collision
 
 Dozenal literature has never settled on a single pair of symbols for ten and
 eleven. Unicode 8.0 added Isaac Pitman's turned digits `↊` (`U+218A`) and `↋`
-(`U+218B`), which are the modern standards of the Dozenal Society of America and
-the Dozenal Society of Great Britain, yet many system and terminal fonts still
-lack those code points or render them with mismatched baselines. ASCII
+(`U+218B`), which are the official standards of the Dozenal Society of America
+(DSA) and the Dozenal Society of Great Britain. Even so, many system and
+terminal fonts still omit those code points or misalign their baselines. ASCII
 conventions such as `X`/`E` (DSA), `T`/`E` (Forte music theory), and `A`/`B`
-(computing) render everywhere, but `X`/`E` and `T`/`E` introduce a notorious
-parsing trap: standard `1.23E4` scientific notation collides with the digit `E`
+(computing) render everywhere. However, `X`/`E` and `T`/`E` introduce a parsing
+trap because standard `1.23E4` scientific notation collides with the digit `E`
 (eleven).
 
 `dozenal-core` resolves this tension by making `Dialect::Syllabics` (`ᘔ`/`Ɛ`)
-the default output profile—widely rendered in fonts while remaining visually
-distinct from Latin letters—while accepting all five transdecimal conventions on
-input and exposing Pitman, DSA ASCII, Forte, and Hex as first-class output
-dialects. Base-12 scientific notation deliberately avoids bare `E` exponents and
-uses explicit markers (`*10^`, `*12^`, `p`) instead. The Humphrey point (`;`) is
-used by default for fractional separation so `0;6` cannot be misread as decimal
-six-tenths.
+the default output profile. These glyphs render widely while staying visually
+distinct from Latin letters. The parser still accepts all five transdecimal
+conventions on input and exposes Pitman, DSA ASCII, Forte, and Hex on output.
+Base-12 scientific notation avoids bare `E` exponents and uses explicit markers
+(`*10^`, `*12^`, `p`) instead. The Humphrey point (`;`) is used by default for
+fractional separation so `0;6` cannot be misread as decimal six-tenths.
 
 ## Lexical profiles and English prose disambiguation
 
 Translating written English numbers (`thirty-five`, `forty-seventh`) into
 duodecimal exposes a genuine trade-off between readability and unambiguity.
-Formal nomenclatures—Pendlebury's `twozen-elv`, the DSA's `two-do el`, and John
-Volan's Systematic Dozenal Nomenclature `bi-unqua lev`—never collide with
-base-10 vocabulary, but they read awkwardly inside ordinary English prose.
+Formal nomenclatures such as Pendlebury's `twozen-elv`, the DSA's `two-do el`,
+and John Volan's Systematic Dozenal Nomenclature (`bi-unqua lev`) never collide
+with base-10 vocabulary, but they read awkwardly in ordinary English prose.
 Colloquial English-adapted phrasing (`twenty-elv` for `2Ɛ₁₂ = 35₁₀`,
 `thirty-elv` for `3Ɛ₁₂ = 47₁₀`) preserves natural cadence at the cost of
 repurposing words like *twenty* and *thirty* to mean dozens. Providing all four
@@ -125,10 +126,10 @@ ambiguities that naive word-to-number parsers get wrong:
 
 - *Ordinals versus fractions:* In `"thirty-fifth"`, the word `"fifth"` can name
   either an ordinal suffix (`35th`) or a denominator (`1/5`). Enforcing English
-  number agreement—singular denominators (`half`, `third`, `fifth`, `quarter`)
-  pair only with a numerator of one, while larger numerators require plural
-  denominators (`thirty fifths`)—cleanly separates `"thirty-fifth"` (ordinal
-  `2Ɛth`) from `"two fifths"` (fraction `2/5`).
+  number agreement solves this. Singular denominators (`half`, `third`, `fifth`,
+  `quarter`) pair only with a numerator of one, while larger numerators require
+  plural forms (`thirty fifths`). That rule cleanly separates `"thirty-fifth"`
+  (ordinal `2Ɛth`) from `"two fifths"` (fraction `2/5`).
 - *Peer conjunctions versus compound numbers:* In `"thirty-five and
   forty-seven"`, `"and"` separates two distinct numbers, whereas in `"one
   hundred and forty-four"` it joins a scale block to its remainder. Gating
@@ -138,20 +139,20 @@ ambiguities that naive word-to-number parsers get wrong:
 
 Finally, whole-blob translation must never corrupt technical identifiers. A
 pre-pass shields fenced and inline code, URLs, email addresses, hex colors,
-semantic versions, and IPv4 addresses before numeric or word scanning runs, and
-records every converted and skipped span in an auditable diff list.
+semantic versions, and IPv4 addresses before numeric scanning runs. Each
+converted and skipped span is recorded in an auditable diff list.
 
 ## Why a standalone crate sits beneath the MCP server
 
 Keeping all mathematics, linguistics, metrology, and domain helpers inside
-`crates/dozenal-core` with zero Tokio, HTTP, or MCP dependencies allows the same
-exact engine to serve Rust libraries, the `doz` CLI, and the `dozenal` MCP
-server without duplicating logic—and keeps the template's `mcpref-*` crates
-completely closed and untouched.
+`crates/dozenal-core` avoids Tokio, HTTP, and Model Context Protocol (MCP)
+dependencies in the core library. The same exact engine serves Rust libraries,
+the `doz` CLI, and the `dozenal` MCP server without duplicating logic. It also
+keeps the template's `mcpref-*` crates completely closed and untouched.
 
 To put these ideas to work, follow the hands-on
 [Convert Your First Numbers and Text to Duodecimal](../tutorials/first-dozenal-conversion.md)
-tutorial, integrate the crate via
-[How to Convert Numbers and Text Blobs with `dozenal-core`](../how-to/use-dozenal-core-in-rust.md),
-or look up exact types and limits in the
+tutorial or integrate the crate with
+[How to Convert Numbers and Text Blobs with `dozenal-core`](../how-to/use-dozenal-core-in-rust.md).
+Look up exact types and limits in the
 [dozenal-core Crate and MCP Tool Reference](../reference/dozenal-api-and-tools.md).

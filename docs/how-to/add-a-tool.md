@@ -1,4 +1,7 @@
 ---
+id: f6bb7ebb-6fb5-4504-bf8e-85fb3d7e76fa
+type: procedural
+created: '2027-01-01T18:00:07-05:00'
 diataxis_type: how-to
 title: "How to add a tool"
 description: "Give the server something new to do."

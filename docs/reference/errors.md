@@ -1,4 +1,7 @@
 ---
+id: 38858285-1944-41f1-a08d-4dbd7597bf0c
+type: semantic
+created: '2027-01-01T18:00:07-05:00'
 diataxis_type: reference
 title: "Errors"
 description: "Each problem that stops the program, and what to do."

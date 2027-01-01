@@ -5,6 +5,8 @@ created: '2027-01-01T22:59:00Z'
 modified: '2027-01-01T22:59:00Z'
 namespace: reference/dozenal
 title: dozenal-core Crate and MCP Tool Reference
+description: Complete specification of dozenal-core types, dialects, lexical styles, units, CLI flags, and MCP tool schemas.
+diataxis_type: reference
 tags:
   - reference
   - dozenal
@@ -55,7 +57,8 @@ entity:
 # `dozenal-core` Crate and MCP Tool Reference
 
 Specification of the `dozenal-core` Rust crate types, the `doz` example CLI
-flags, and the five MCP tools exposed by `dozenal-custom`.
+flags, and the five Model Context Protocol (MCP) tools exposed by
+`dozenal-custom`.
 
 ## Synopsis
 

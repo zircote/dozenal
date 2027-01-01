@@ -1,4 +1,7 @@
 ---
+id: 93a3864d-a55b-4635-ac7f-0c19269df863
+type: semantic
+created: '2027-01-01T18:00:07-05:00'
 diataxis_type: reference
 title: "Tools"
 description: "How a tool is named and registered, its annotations, arguments, limits, results, and errors, with the options of the feature tools."

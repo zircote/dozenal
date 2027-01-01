@@ -1,28 +1,36 @@
+<p align="center">
+  <img src=".github/social-preview.png" width="860"
+       alt="dozenal: dark slate card showing a 12-division duodecimal dial with glyphs 0 through 9, ᘔ, and Ɛ alongside the example 35 to 2Ɛ and thirty-five to twenty-elv.">
+</p>
+
 # dozenal
 
-Duodecimal (base-12) number, text-word, string-blob, and dozenal assistant
+[![CI](https://github.com/zircote/dozenal/actions/workflows/ci.yml/badge.svg)](https://github.com/zircote/dozenal/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/zircote/dozenal/blob/main/LICENSE)
+
+Duodecimal (base-12) number, text-word, string-blob, and dozenal assistant.
 
 A [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server and foundational Rust crate
-(`dozenal-core`) for duodecimal (base-12) conversion and tooling. It covers revision 2026-07-28 of the
-MCP specification only, so older clients cannot use it.
+(`dozenal-core`) for duodecimal (base-12) conversion and tooling. The server covers revision
+2026-07-28 of the MCP specification only, so older clients cannot use it.
 
 ## Foundational Rust crate (`dozenal-core`)
 
 `crates/dozenal-core` is a pure-Rust, zero-`unsafe` library crate using `ᘔ`/`Ɛ` (`Dialect::Syllabics`)
-and the Humphrey point (`;`) by default, while also supporting Pitman (`↊`/`↋`), DSA ASCII (`X`/`E`),
-Forte (`T`/`E`), and Hex (`A`/`B`):
+and the Humphrey point (`;`) by default. It also supports Pitman (`↊`/`↋`), Dozenal Society of
+America (DSA) ASCII (`X`/`E`), Forte (`T`/`E`), and Hex (`A`/`B`):
 
-- **Exact rational base conversion:** integers, fractions, repeating cycles (`19.95` -> `17;Ɛ(4972)`), rounding modes, and divisibility.
-- **English number-word translation:** parses cardinals, ordinals, spoken decimals, and spoken fractions (`"thirty-five"` -> `"twenty-elv"` / `"twozen-elv"`, `"forty-seven"` -> `"thirty-elv"`).
+- **Exact rational base conversion:** integers, fractions, repeating cycles (`19.95` becomes `17;Ɛ(4972)`), rounding modes, and divisibility.
+- **English number-word translation:** parses cardinals, ordinals, spoken decimals, and spoken fractions (`"thirty-five"` becomes `"twenty-elv"` or `"twozen-elv"`, `"forty-seven"` becomes `"thirty-elv"`).
 - **Whole string-blob rewriting:** converts embedded digits, ordinals, fractions, percentages (`perbiqua` optional), and number words while preserving casing, form, and protected technical spans (URLs, code, hex colors, semver, IPv4).
-- **Exact base-12 calculator & domain assistants:** infix rational expression evaluator, TGM/SI/Imperial/typography unit converter, carpentry feet/inches (`5' 11"` <-> `5;Ɛ ft`), and mod-12 music pitch-class set analysis.
+- **Exact base-12 calculator and domain assistants:** infix rational expression evaluator, Tim-Grafut-Maz (TGM), International System of Units (SI), Imperial, and typography unit converter, carpentry feet/inches (`5' 11"` to `5;Ɛ ft`), and mod-12 music pitch-class set analysis.
 
 ## MCP tools (`dozenal-custom`)
 
-- `dozenal_convert_number`: exact base-10 <-> base-12 conversion with repetends, divisibility, and verbalization.
+- `dozenal_convert_number`: exact base-10 and base-12 conversion with repetends, divisibility, and verbalization.
 - `dozenal_translate_text`: written number-word and whole string-blob translation with auditable span diffs.
 - `dozenal_calculate`: exact rational base-12 arithmetic expression evaluator.
-- `dozenal_convert_units`: TGM/SI/Imperial/typography metrology and carpentry feet/inches conversion.
+- `dozenal_convert_units`: TGM, SI, Imperial, and typography metrology plus carpentry feet/inches conversion.
 - `dozenal_pitch_class`: mod-12 musical pitch-class set analysis (transposition, inversion, interval-class vector).
 
 ## Run it
@@ -78,8 +86,6 @@ To serve files, [put them in the folder `content`](docs/how-to/mount-content.md)
 
 ## First steps
 
-- Set `repository` in `Cargo.toml`, so that error messages link to your own pages.
-- Put a contact in `SECURITY.md`.
 - Check `LICENSE`. This project was made from a template under the MIT license, and its notice has to stay.
 
 This project was made with `cargo generate` from
