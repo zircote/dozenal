@@ -10,15 +10,6 @@ mod http {
 
     const ANY: &str = "127.0.0.1:0";
 
-    // only: input
-    /// Written once, because another test could read it at the same time.
-    static KEY: std::sync::LazyLock<&str> = std::sync::LazyLock::new(|| {
-        let key = concat!(env!("CARGO_TARGET_TMPDIR"), "/key-http");
-        std::fs::write(key, "a".repeat(32)).unwrap();
-        key
-    });
-    // end: input
-
     /// The program at this address. Port 0 stands for any free one.
     fn program(address: &str, more: &[&str]) -> Command {
         let mut command = Command::new(env!("CARGO_BIN_EXE_mcpref-server"));
@@ -26,16 +17,6 @@ mod http {
             .args(["http", "--listen", address])
             .args(more)
             .stderr(Stdio::piped());
-        // only: server-card
-        if cfg!(feature = "server-card") && !more.contains(&"--public-url") {
-            command.args(["--public-url", "http://localhost:8080/mcp"]);
-        }
-        // end: server-card
-        // only: input
-        if cfg!(feature = "input") {
-            command.args(["--state-key-file", *KEY]);
-        }
-        // end: input
         command
     }
 

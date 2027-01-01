@@ -12,7 +12,6 @@ use mcpref_core::audit::AuditLog;
 use mcpref_tools::{Limits, Registry};
 use tracing::level_filters::LevelFilter;
 
-use super::TOOLS;
 use crate::cli::LogOptions;
 use crate::place::{Place, is_between_messages, is_same};
 use crate::start::append;
@@ -69,11 +68,6 @@ impl Feature for Tools {
         let logs = LogOptions::from_arg_matches(options).map_err(StartError::parts)?;
         let mut offered = Registry::new();
         built_in(app, &mut offered);
-        // only: content-oci
-        // The tools that mount at run time are offered only when the operator turns them on.
-        #[cfg(feature = "content-oci")]
-        super::content_oci::runtime_tools::offer(options, &mut offered);
-        // end: content-oci
         let options = ToolOptions::from_arg_matches(options).map_err(StartError::parts)?;
         let audit = match (options.allow_writes, &options.audit_file) {
             (false, _) => None,
@@ -111,20 +105,16 @@ fn private() -> OpenOptions {
     OpenOptions::new()
 }
 
-/// Every tool that is built in, on or off: the project's own first, then the template's.
+/// Every tool that is built in, on or off.
 pub(crate) fn registry(app: &App) -> Registry {
     let mut registry = Registry::new();
     built_in(app, &mut registry);
-    // only: content-oci
-    #[cfg(feature = "content-oci")]
-    super::content_oci::runtime_tools::register(&mut registry);
-    // end: content-oci
     registry
 }
 
-/// Adds the tools of the crates that hold tools: the project's own first, then the template's.
+/// Adds the tools registered by the project.
 fn built_in(app: &App, registry: &mut Registry) {
-    for register in app.tools.iter().chain(TOOLS) {
+    for register in &app.tools {
         register(registry);
     }
 }

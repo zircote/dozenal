@@ -41,8 +41,7 @@ America (DSA) ASCII (`X`/`E`), Forte (`T`/`E`), and Hex (`A`/`B`):
 cargo run -- stdio
 ```
 
-This serves one client on standard input and output.
-To serve many clients, see [how to serve them over HTTP](docs/how-to/serve-over-http.md).
+This serves one client on standard input and output. To serve over Streamable HTTP locally, run `cargo run -- http --listen 127.0.0.1:8080`. See [Connect the Dozenal MCP server to an AI client](docs/how-to/connect-dozenal-mcp.md) for client setup.
 
 Example MCP client configuration (stdio):
 
@@ -66,8 +65,7 @@ cargo run -p dozenal-core --example doz -- --num 19.95
 cargo run -p dozenal-core --example doz -- --calc "(2Ɛ + 1) * (1/3 + 1/6)"
 ```
 
-See the
-[command line](docs/reference/command-line.md), and [how to run it in a container](docs/how-to/run-in-a-container.md).
+See the [dozenal-core crate and MCP tool reference](docs/reference/dozenal-api-and-tools.md) and [first dozenal conversion tutorial](docs/tutorials/first-dozenal-conversion.md).
 
 ## Develop
 
@@ -79,18 +77,13 @@ just new feature NAME     # add an extension
 just                      # list every command
 ```
 
-To give the server something new to do, [add a tool](docs/how-to/add-a-tool.md).
-To serve files, [put them in the folder `content`](docs/how-to/mount-content.md).
-
 [CONTRIBUTING.md](CONTRIBUTING.md) lists the tools you need. [docs/README.md](docs/README.md) lists every page.
 
-## First steps
+## Origin
 
-- Check `LICENSE`. This project was made from a template under the MIT license, and its notice has to stay.
-
-This project was made with `cargo generate` from
-[modelcontextprotocol-reference](https://github.com/modeled-information-format/modelcontextprotocol-reference).
-To get its later fixes, [take an update from the template](docs/how-to/update-from-the-template.md).
+This project was scaffolded with `cargo generate` from
+[modelcontextprotocol-reference](https://github.com/modeled-information-format/modelcontextprotocol-reference)
+(MIT license) and pruned to the active `stdio`, `http`, and `tools` crates (see [ADR-002](docs/adr/ADR-002-prune-unused-template-crates.md)).
 
 ## License
 

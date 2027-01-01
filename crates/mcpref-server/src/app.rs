@@ -44,10 +44,7 @@ pub struct App {
     /// The functions that add the project's own tools.
     #[cfg(feature = "tools")]
     pub(crate) tools: Vec<fn(&mut mcpref_tools::Registry)>,
-    /// The functions that add the project's own events.
-    #[cfg(feature = "events")]
-    pub(crate) events: Vec<fn(&mut mcpref_events::Registry)>,
-    /// The features that the project adds, after those of the template.
+    /// The features that the project adds, after those built in.
     features: Vec<&'static dyn Feature>,
 }
 
@@ -79,8 +76,6 @@ impl App {
             prefix: name.replace('-', "_").to_ascii_uppercase(),
             #[cfg(feature = "tools")]
             tools: Vec::new(),
-            #[cfg(feature = "events")]
-            events: Vec::new(),
             features: Vec::new(),
         }
     }
@@ -93,15 +88,7 @@ impl App {
         self
     }
 
-    /// Adds the events of a crate of the project, by its function `register`.
-    #[cfg(feature = "events")]
-    #[must_use]
-    pub fn events(mut self, register: fn(&mut mcpref_events::Registry)) -> Self {
-        self.events.push(register);
-        self
-    }
-
-    /// Adds a feature of the project. It joins the server after the features of the template, in the
+    /// Adds a feature of the project. It joins the server after the built-in features, in the
     /// order in which the project adds them.
     #[must_use]
     pub fn feature(mut self, feature: &'static dyn Feature) -> Self {

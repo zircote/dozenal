@@ -19,7 +19,7 @@ clean() {
         wait "$helper" 2>/dev/null || true
     fi
     docker rm -f "$name" >/dev/null 2>&1 || true
-    docker image rm -f "$image:amd64" "$image:arm64" "$image:content" >/dev/null 2>&1 || true
+    docker image rm -f "$image:amd64" "$image:arm64" >/dev/null 2>&1 || true
     rm -rf "$work"
 }
 trap clean EXIT
@@ -56,25 +56,6 @@ ask_first() {
     docker run --rm --interactive --platform "linux/$1" "${limits[@]}" --network none "$image:$1" stdio <<<"$discover" 2>"$work/log"
 }
 
-# The server has to serve each file in the folder content, of every kind that is built in.
-content=()
-docker run --rm --platform linux/arm64 --network none "$image:arm64" stdio --help >"$work/stdio" 2>/dev/null || true
-if grep -q -- --content "$work/stdio"; then
-    # Some people's files can be read by nobody else, and the server runs as another user.
-    cp -R content "$work/content"
-    offered="$(ask_first arm64)" || fail "arm64: the program failed: $(cat "$work/log")"
-    for folder in "$work"/content/*; do
-        case "$offered" in *"\"${folder##*/}\":{"* | *"/${folder##*/}\":{"*) ;; *) rm -r "$folder" ;; esac
-    done
-    chmod -R go= "$work/content"
-    docker buildx build --quiet --load --file content.Dockerfile --tag "$image:content" "$work/content" >/dev/null
-    files_of "$image:content" none
-    docker rm "$name" >/dev/null
-    (cd "$work/content" && find . -type f | sed 's|^\./||' | sort) | diff - "$work/files" ||
-        fail "the content image does not hold the files of the folder content, and only those"
-    content=(--mount "type=image,source=$image:content,destination=/content")
-fi
-
 for arch in amd64 arm64; do
     run=(docker run --rm --interactive --platform "linux/$arch" "${limits[@]}" --network none "$image:$arch")
 
@@ -98,39 +79,6 @@ for arch in amd64 arm64; do
         expect "$answer"
     fi
 
-    # A file that cannot be served would stop the server, and one that is lost would change the number.
-    # Counts what the server lists of one kind, from a source: served KIND WORD OPTION... -- ARGUMENT...
-    # WORD is in the URI or the name of each one that counts.
-    served() {
-        local kind="$1" word="$2" cursor="" page
-        shift 2
-        local docker=()
-        while [ "$1" != -- ]; do
-            docker+=("$1")
-            shift
-        done
-        shift
-        got=0
-        while :; do
-            answer="$(printf '{"jsonrpc":"2.0","id":1,"method":"%s/list","params":{%s%s}}\n' "$kind" "$cursor" "$meta" |
-                docker run --rm --interactive --platform "linux/$arch" "${limits[@]}" --network none "${docker[@]}" "$image:$arch" \
-                    stdio "$@" 2>"$work/log")" || fail "$arch: with content, the program failed: $(cat "$work/log")"
-            page="$(node -p 'const r = JSON.parse(require("fs").readFileSync(0)).result; r[process.argv[1]].filter((one) => !one.uri?.startsWith("ui://") && (one.uri ?? one.name).includes(process.argv[2])).length + " " + (r.nextCursor ?? "")' "$kind" "$word" <<<"$answer")"
-            got=$((got + ${page%% *}))
-            [ -n "${page#* }" ] || break
-            cursor="\"cursor\":\"${page#* }\","
-        done
-    }
-    for kind in resources prompts skills; do
-        if [ ${#content[@]} -eq 0 ] || [ ! -d "$work/content/$kind" ]; then continue; fi
-        want="$(cd "$work/content" && find "$kind" -type f ! -path resources/resources.toml ! -path 'skills/*' | wc -l | xargs)"
-        # The list of resources has the main file of each skill too.
-        # The pages of tools are resources too, and they are in the program and not in the folder.
-        served "$kind" "" "${content[@]}" -- --content /content
-        [ "$got" = "$want" ] || fail "$arch: $want files are mounted as $kind, and $got are served: $answer"
-        echo "ok: $arch serves $got of the $kind in the mounted content image"
-    done
-
     started() {
         for _ in $(seq 1 50); do
             docker logs "$name" 2>&1 | grep -q "$1" && return
@@ -153,17 +101,9 @@ for arch in amd64 arm64; do
     # Starts it on the network, with these options, and finds where it can be reached.
     serve() {
         options=(http --listen 0.0.0.0:8080 "$@")
-        key=()
-        "${run[@]}" http --help >"$work/http"
-        if grep -q -- --state-key-file "$work/http"; then
-            openssl rand -hex 32 >"$work/key"
-            chmod a+r "$work/key"
-            key=(--volume "$work/key:/key:ro")
-            options+=(--state-key-file /key)
-        fi
         docker run --detach --name "$name" --platform "linux/$arch" "${limits[@]}" --network bridge \
             --add-host host.docker.internal:host-gateway --volume "$work/public:/public:ro" \
-            --publish 127.0.0.1::8080 ${key[@]+"${key[@]}"} "$image:$arch" "${options[@]}" >/dev/null
+            --publish 127.0.0.1::8080 "$image:$arch" "${options[@]}" >/dev/null
         started http_listening
         at="http://$(docker port "$name" 8080/tcp | head -1)"
         curl --silent --fail --max-time 10 "$at/readyz" || fail "$arch: it is not ready"

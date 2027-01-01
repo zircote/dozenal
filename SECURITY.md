@@ -14,7 +14,6 @@ Over HTTP, it opens the port that `--listen` names.
 
 Who can read the audit log is left to you. It holds the names of callers.
 
-HTTPS and a limit on connections are left to you.
-[Serve clients over HTTP](docs/how-to/serve-over-http.md) says what the proxy in front of the server has to do.
+HTTPS termination and connection limits are handled by the reverse proxy in front of the server.
 
 Your own code can do more: it runs with all the rights of the program. Keep this section up to date.
