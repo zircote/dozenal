@@ -5,9 +5,23 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+## [0.1.1] - 2027-01-02
+
 ### Added
 
-- Standalone pure-Rust `dozenal-core` library crate (`#![forbid(unsafe_code)]`) with exact rational
+- Standalone `doz` CLI binary crate (`crates/dozenal-cli`) alongside the `dozenal` MCP server
+  binary, packaged as multi-platform GitHub Release archives and minimal static musl `scratch`
+  container images (`ghcr.io/zircote/dozenal/dozenal` and `ghcr.io/zircote/dozenal/doz`).
+- First full attested GitHub Release and OIDC crates.io Trusted Publishing (`publish.yml`) release
+  for `dozenal-core`, `dozenal`, and `doz`, with SLSA provenance, CycloneDX SBOM, and fail-closed
+  security/quality gate attestations (`sast/v1`, `sca/v1`, `iac-license/v1`, `secrets/v1`,
+  `container-scan/v1`).
+
+## [0.1.0] - 2027-01-02
+
+### Added
+
+- Initial `dozenal-core` publish to crates.io (`#![forbid(unsafe_code)]`) with exact rational
   base-10/base-12 conversion, repeating-cycle detection, Syllabics (`ᘔ`/`Ɛ`) default glyphs plus
   Pitman, DSA ASCII, Forte, and Hex dialects, written English number-word conversion, protected
   string-blob translation, exact base-12 calculator, TGM/SI/Imperial/typography metrology,
@@ -25,3 +39,7 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 - Seventeen unused template crates, sample template `content/`, template-sync lock scripts, and
   non-dozenal template documentation (see `docs/adr/ADR-002-prune-unused-template-crates.md`).
+
+[Unreleased]: https://github.com/zircote/dozenal/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/zircote/dozenal/releases/tag/v0.1.1
+[0.1.0]: https://crates.io/crates/dozenal-core/0.1.0
