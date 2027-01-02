@@ -5,6 +5,14 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+### Fixed
+
+- Matrix-scan and attest `container-scan/v1` Trivy verdicts for both `dozenal` and `doz` container
+  images in `.github/workflows/release-docker.yml` using per-binary SARIF artifacts.
+- Use `--repo zircote/dozenal` instead of `--owner zircote` in `SECURITY.md` attestation
+  verification commands so personal-account OCI verification resolves against the repository
+  endpoint.
+
 ## [0.1.1] - 2027-01-02
 
 ### Added

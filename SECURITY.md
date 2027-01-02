@@ -53,7 +53,7 @@ gh attestation verify "$SUBJECT" \
 
 for PT in sast sca iac-license secrets; do
   gh attestation verify "$SUBJECT" \
-    --owner zircote \
+    --repo zircote/dozenal \
     --signer-workflow modeled-information-format/.github/.github/workflows/reusable-attest-scan.yml \
     --predicate-type "https://modeled-information-format.github.io/attestations/${PT}/v1"
 done
@@ -77,7 +77,7 @@ cosign verify "${IMAGE}@${DIGEST}" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 
 gh attestation verify "oci://${IMAGE}@${DIGEST}" \
-  --owner zircote \
+  --repo zircote/dozenal \
   --signer-workflow modeled-information-format/.github/.github/workflows/reusable-attest-scan.yml \
   --predicate-type https://modeled-information-format.github.io/attestations/container-scan/v1
 ```
