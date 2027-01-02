@@ -18,9 +18,14 @@ check: fmt-check rust-checks scripts-lint docs-lint
 [private]
 rust-checks: lint test
 
-# `check`, and the checks that take minutes. Each step prints its time
+# `check` without the standalone `test` step because `coverage` runs every workspace test.
+[private]
+[parallel]
+gate-checks: fmt-check lint scripts-lint docs-lint
+
+# `check` (with tests run once under `coverage`), and the checks that take minutes. Each step prints its time
 gate:
-    just check coverage doc-test msrv deny doc-build
+    just gate-checks coverage doc-test msrv deny doc-build
     just features --ends
 
 # `gate`, and the checks that take longest

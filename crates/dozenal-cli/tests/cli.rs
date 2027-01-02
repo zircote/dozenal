@@ -35,7 +35,7 @@ mod cli {
     fn help_and_version_succeed() {
         let (code, help, _) = invoke(&["--help"], "");
         assert_eq!(code, 0);
-        assert!(help.contains("USAGE:"), "{help}");
+        assert!(help.contains("Usage:"), "{help}");
 
         let (code, ver, _) = invoke(&["--version"], "");
         assert_eq!(code, 0);
@@ -43,12 +43,15 @@ mod cli {
     }
 
     #[test]
-    fn text_number_calc_and_json_modes_work() {
+    fn text_number_calc_negative_and_format_modes_work() {
         let (code, out, _) = invoke(&["thirty-five and 47"], "");
         assert_eq!(code, 0);
         assert_eq!(out.trim(), "twenty-elv and 3Ɛ");
 
-        let (code, out, _) = invoke(&["--json", "--perbiqua", "--exact"], "50% and 1/3\n");
+        let (code, out, _) = invoke(
+            &["--format", "json", "--perbiqua", "--exact"],
+            "50% and 1/3\n",
+        );
         assert_eq!(code, 0);
         let parsed: serde_json::Value = serde_json::from_str(&out).unwrap();
         assert!(parsed["translated"].is_string());
@@ -57,6 +60,11 @@ mod cli {
         assert_eq!(code, 0);
         assert!(out.contains("dozenal:  17;Ɛ(4972)"), "{out}");
         assert!(out.contains("rounded:"), "{out}");
+
+        // Negative numbers work directly without requiring `--`.
+        let (code, out, _) = invoke(&["-n", "-35"], "");
+        assert_eq!(code, 0);
+        assert!(out.contains("dozenal:  -2Ɛ"), "{out}");
 
         let (code, out, _) = invoke(&["-r", "--json", "2Ɛ"], "");
         assert_eq!(code, 0);
@@ -67,14 +75,14 @@ mod cli {
         assert_eq!(code, 0);
         assert_eq!(out.trim(), "30 (decimal: 36)");
 
-        let (code, out, _) = invoke(&["-c", "--json", "2Ɛ + 1"], "");
+        let (code, out, _) = invoke(&["-c", "--format", "json", "2Ɛ + 1"], "");
         assert_eq!(code, 0);
         let parsed: serde_json::Value = serde_json::from_str(&out).unwrap();
         assert_eq!(parsed["exact"], "30");
     }
 
     #[test]
-    fn dialects_styles_forms_and_errors_are_handled() {
+    fn dialects_styles_forms_and_rfc9457_errors_are_handled() {
         for d in ["syllabics", "pitman", "dsa-ascii", "forte", "hex"] {
             let (code, _, _) = invoke(&["-d", d, "-n", "35"], "");
             assert_eq!(code, 0, "dialect {d}");
@@ -88,8 +96,8 @@ mod cli {
             assert_eq!(code, 0, "form {f}");
         }
 
+        // Usage errors exit 2 with RFC 9457 JSON problem details on piped stderr.
         for bad in [
-            &[][..],
             &["--nope"][..],
             &["-d"][..],
             &["-d", "bogus", "35"][..],
@@ -97,9 +105,33 @@ mod cli {
             &["-f", "bogus", "35"][..],
             &["-p", "abc", "35"][..],
         ] {
-            let (code, _, err) = invoke(bad, "");
-            assert_ne!(code, 0, "expected failure for {bad:?}");
-            assert!(err.starts_with("error:"), "{err}");
+            let (code, out, err) = invoke(bad, "");
+            assert_eq!(code, 2, "expected exit 2 for {bad:?}, stderr: {err}");
+            assert!(out.is_empty(), "expected empty stdout on error");
+            let problem: serde_json::Value = serde_json::from_str(err.trim()).unwrap();
+            assert_eq!(problem["exit_code"], 2);
+            assert!(
+                problem["type"]
+                    .as_str()
+                    .unwrap()
+                    .ends_with("#usage-invalid")
+            );
+            assert!(problem["suggested_fix"]["description"].is_string());
+        }
+
+        // Input errors exit 4 with RFC 9457 JSON problem details.
+        for bad in [&[][..], &["-n", "not-a-number"][..], &["-c", "1 / 0"][..]] {
+            let (code, out, err) = invoke(bad, "");
+            assert_eq!(code, 4, "expected exit 4 for {bad:?}, stderr: {err}");
+            assert!(out.is_empty(), "expected empty stdout on error");
+            let problem: serde_json::Value = serde_json::from_str(err.trim()).unwrap();
+            assert_eq!(problem["exit_code"], 4);
+            assert!(
+                problem["type"]
+                    .as_str()
+                    .unwrap()
+                    .ends_with("#input-invalid")
+            );
         }
     }
 }

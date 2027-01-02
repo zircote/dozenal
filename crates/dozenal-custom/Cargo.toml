@@ -1,6 +1,6 @@
 [package]
 name = "dozenal-custom"
-description = "This project's own tools"
+description = "Duodecimal (base-12) Model Context Protocol (MCP) tools powered by dozenal-core"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

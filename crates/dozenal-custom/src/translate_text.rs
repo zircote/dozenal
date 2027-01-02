@@ -46,6 +46,9 @@ struct Input {
     /// Leave URLs, emails, code spans, hex colors, semver strings, and `IPv4` addresses untouched.
     #[serde(default = "default_true")]
     protect_technical_spans: bool,
+    /// Include the per-span audit diff array (`spans`) in the response (defaults to `true`; set to `false` for dense blobs to stay under the output size limit).
+    #[serde(default = "default_true")]
+    include_spans: bool,
 }
 
 const fn default_precision() -> usize {
@@ -76,6 +79,7 @@ impl ReadTool for Tool {
             precision: 8,
             exact_repetend: false,
             protect_technical_spans: true,
+            include_spans: true,
         }
     }
 
@@ -112,7 +116,11 @@ impl ReadTool for Tool {
             exact_repetend: input.exact_repetend,
             protect_technical_spans: input.protect_technical_spans,
         };
-        Ok(Structured(translate_blob(&input.text, &options)))
+        let mut result = translate_blob(&input.text, &options);
+        if !input.include_spans {
+            result.spans.clear();
+        }
+        Ok(Structured(result))
     }
 }
 
@@ -135,6 +143,15 @@ mod tests {
             "She ordered 2Ɛ apples and thirty-elv pears."
         );
         assert_eq!(res.spans.len(), 2);
+
+        let Structured(compact) = call(Input {
+            include_spans: false,
+            ..Tool::sample()
+        })
+        .await
+        .unwrap();
+        assert_eq!(compact.translated, res.translated);
+        assert!(compact.spans.is_empty());
     }
 
     #[tokio::test]

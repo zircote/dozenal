@@ -10,7 +10,7 @@ A Model Context Protocol (MCP) server and foundational duodecimal library in Rus
 
 | Path | Holds |
 |---|---|
-| `crates/` | Workspace crates: `dozenal-core` (standalone base-12 library), `dozenal-custom` (MCP tools), `dozenal` (server binary), and the lean `mcpref-*` runtime crates (`mcpref-core`, `mcpref-tools`, `mcpref-stdio`, `mcpref-http`, `mcpref-server`, `mcpref-testkit`) |
+| `crates/` | Workspace crates: `dozenal-core` (standalone base-12 library), `dozenal-cli` (`doz` CLI binary), `dozenal-custom` (MCP tools), `dozenal` (server binary), and the lean `mcpref-*` runtime crates (`mcpref-core`, `mcpref-tools`, `mcpref-stdio`, `mcpref-http`, `mcpref-server`, `mcpref-testkit`) |
 | `docs/` | Diátaxis tutorials, how-to guides, explanation, reference pages, and ADRs |
 | `scripts/` | Task runner, feature-matrix, container, and scaffolding scripts |
 
@@ -45,7 +45,7 @@ The three commands are tools. Each holds the one before it. The CI workflow runs
 |---|---|---|
 | `just check` | The format, the lints, the tests without the examples in the documentation, and the form of the pages and the scripts | 2 minutes |
 | `just gate` | `check`, then coverage, the minimum Rust version, the licences, the examples in the documentation, the documentation build, and two feature sets: no feature, and all of them | 15 minutes |
-| `just release` | `gate`, then every feature alone, and the container for both processors | None |
+| `just release` | `gate`, then every feature alone, the conformance suite, and the container for both processors | None |
 
 - **After a failure, do not start again from the top.** Fix it, then run the failed step, every step whose input
   the fix touched, and those that had not run yet. Each step is a recipe, such as `just coverage`. If you cannot

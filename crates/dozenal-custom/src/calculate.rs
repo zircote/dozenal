@@ -117,5 +117,13 @@ mod tests {
             .await
             .is_err()
         );
+        assert!(
+            call(Input {
+                expression: "((2^1228)^1228)".to_owned(),
+                ..Tool::sample()
+            })
+            .await
+            .is_err()
+        );
     }
 }

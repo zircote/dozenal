@@ -94,7 +94,17 @@ pub fn convert_unit(
 
     let si_val = value * from_to_si;
     let target_val = si_val / to_to_si;
-    let decimal_str = format!("{target_val:.12}");
+    if !target_val.is_finite() {
+        return Err(DozenalError::UnitError(
+            "converted measurement overflows finite f64 range".to_owned(),
+        ));
+    }
+    let abs_val = target_val.abs();
+    let decimal_str = if abs_val != 0.0 && !(1e-6..1e15).contains(&abs_val) {
+        format!("{target_val:.12e}")
+    } else {
+        format!("{target_val:.12}")
+    };
     let rational = parse_decimal(&decimal_str)?;
     let dozenal_value = format_dozenal_rounded(&rational, options);
 
@@ -153,7 +163,7 @@ fn resolve_unit(
 
         _ => {
             return Err(DozenalError::UnitError(format!(
-                "unsupported unit '{raw}'; try s, tim, m, cm, mm, in, ft, yd, pt, pica, grafut, L, mL, volm, kg, g, lb, oz, maz, emomaz, J, werg"
+                "unsupported unit '{raw}'; try s, min, hr, tim, m, cm, mm, in, ft, yd, pt, pica, grafut, L, mL, gal, volm, kg, g, lb, oz, maz, emomaz, J, kJ, werg"
             )));
         },
     };
@@ -176,15 +186,23 @@ pub struct FeetInchesConversion {
 
 /// Converts mixed-radix feet and inches (e.g., `5` feet and `"10.5"` or `"10 1/2"` inches)
 /// into exact single-number dozenal feet (`5;ᘔ6`).
+///
+/// When `feet` is negative and `inches` is non-negative (such as `-2` feet and `"6"` inches),
+/// the inches extend the magnitude away from zero (`-2;6`), matching [`dozenal_feet_to_feet_inches`].
 pub fn feet_inches_to_dozenal(
     feet: i64,
     inches: &str,
     options: &FormatOptions,
 ) -> Result<FeetInchesConversion, DozenalError> {
-    let inch_rat = parse_decimal(inches)?;
+    let inch_rat = parse_inches_decimal(inches)?;
     let twelve = Rational::from_i128(12);
     let feet_rat = Rational::from_i128(i128::from(feet));
-    let total_feet = feet_rat.add(&inch_rat.div(&twelve)?)?;
+    let inch_feet = inch_rat.div(&twelve)?;
+    let total_feet = if feet < 0 && !inch_rat.is_negative() {
+        feet_rat.sub(&inch_feet)?
+    } else {
+        feet_rat.add(&inch_feet)?
+    };
     let total_inches = total_feet.mul(&twelve)?;
     let dozenal_feet = format_dozenal_exact(&total_feet, options);
 
@@ -194,6 +212,23 @@ pub fn feet_inches_to_dozenal(
         dozenal_feet,
         total_inches_decimal: format_rational_decimal(&total_inches),
     })
+}
+
+fn parse_inches_decimal(raw: &str) -> Result<Rational, DozenalError> {
+    let trimmed = raw.trim();
+    if let Some((whole_str, frac_str)) = trimmed.split_once(char::is_whitespace) {
+        let frac_trimmed = frac_str.trim();
+        if frac_trimmed.contains('/') {
+            let whole = parse_decimal(whole_str)?;
+            let frac = parse_decimal(frac_trimmed)?;
+            return if whole.is_negative() && !frac.is_negative() {
+                whole.sub(&frac)
+            } else {
+                whole.add(&frac)
+            };
+        }
+    }
+    parse_decimal(trimmed)
 }
 
 /// Converts a dozenal feet value (e.g., `"5;Ɛ"` or `"5;ᘔ6"`) back into whole feet and inches.
@@ -215,7 +250,8 @@ pub fn dozenal_feet_to_feet_inches(
     } else {
         whole_signed
     };
-    let frac_feet = Rational::new(false, &rem, feet_rat.denom())?;
+    let inches_neg = feet_rat.is_negative() && feet == 0 && !rem.is_zero();
+    let frac_feet = Rational::new(inches_neg, &rem, feet_rat.denom())?;
     let rem_inches = frac_feet.mul(&twelve)?;
 
     Ok(FeetInchesConversion {
@@ -256,8 +292,11 @@ const NOTE_NAMES: [&str; 12] = [
     "C", "C#/Db", "D", "D#/Eb", "E", "F", "F#/Gb", "G", "G#/Ab", "A", "A#/Bb", "B",
 ];
 
-/// Analyzes a musical pitch-class set (accepting integers `0..11`, base-12 digits `ᘔ`/`Ɛ`/`T`/`E`,
+/// Analyzes a musical pitch-class set (accepting integers `0..11`, base-12 digits `ᘔ`/`Ɛ`/`↊`/`↋`/`T`/`X`,
 /// or note names `C`, `F#`, `Bb`), computing transposition, inversion, and the Forte interval-class vector.
+///
+/// Note names `E` (`4`) and `A` (`9`) always parse as musical pitches; pass `"11"`, `"Ɛ"`, `"↋"`,
+/// or `"B"` for pitch class 11.
 pub fn analyze_pitch_classes(
     tokens: &[String],
     transpose: u8,
@@ -267,7 +306,7 @@ pub fn analyze_pitch_classes(
     if tokens.is_empty() {
         return Err(DozenalError::EmptyInput);
     }
-    let mut pcs = Vec::with_capacity(tokens.len());
+    let mut pcs = Vec::with_capacity(tokens.len().min(12));
     for raw in tokens {
         let pc = parse_pitch_class(raw)?;
         if !pcs.contains(&pc) {
@@ -283,7 +322,8 @@ pub fn analyze_pitch_classes(
         .map(|&pc| NOTE_NAMES[usize::from(pc)].to_owned())
         .collect();
 
-    let mut transposed: Vec<u8> = pcs.iter().map(|&pc| (pc + transpose) % 12).collect();
+    let shift = transpose % 12;
+    let mut transposed: Vec<u8> = pcs.iter().map(|&pc| (pc + shift) % 12).collect();
     transposed.sort_unstable();
     let transposed_glyphs = transposed.into_iter().map(encode).collect();
 
@@ -325,20 +365,24 @@ fn parse_pitch_class(raw: &str) -> Result<u8, DozenalError> {
     {
         return Ok(num);
     }
-    let upper = trimmed.to_ascii_uppercase();
-    let note = match upper.as_str() {
-        "C" => Some(0),
+    let normalized = trimmed
+        .replace('♯', "#")
+        .replace('♭', "b")
+        .replace('ɛ', "Ɛ")
+        .to_ascii_uppercase();
+    let note = match normalized.as_str() {
+        "C" | "B#" => Some(0),
         "C#" | "DB" => Some(1),
         "D" => Some(2),
         "D#" | "EB" => Some(3),
-        "E" => Some(4),
-        "F" => Some(5),
+        "E" | "FB" => Some(4),
+        "F" | "E#" => Some(5),
         "F#" | "GB" => Some(6),
         "G" => Some(7),
         "G#" | "AB" => Some(8),
         "A" => Some(9),
         "A#" | "BB" | "T" | "X" | "ᘔ" | "↊" => Some(10),
-        "B" | "Ɛ" | "↋" => Some(11),
+        "B" | "CB" | "Ɛ" | "↋" => Some(11),
         _ => None,
     };
     note.ok_or_else(|| {

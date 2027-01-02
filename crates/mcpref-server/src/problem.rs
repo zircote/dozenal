@@ -115,7 +115,7 @@ impl NetworkFault {
                 "The server would be open to anyone",
                 400,
                 2,
-                "use only addresses of this computer, turn authorization on, or add --allow-no-authorization to accept the risk",
+                "use only addresses of this computer, put an authenticating reverse proxy in front, or add --allow-no-authorization to accept the risk",
             ),
             Self::NoHttps => (
                 "https-missing",

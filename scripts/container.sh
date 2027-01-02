@@ -9,6 +9,7 @@ cd "$(dirname "$0")/.."
 
 features="${1:-}"
 image="local-check-$$"
+doz_image="local-check-doz-$$"
 name="local-check-$$"
 work="$(mktemp -d)"
 mkdir "$work/public"
@@ -19,7 +20,7 @@ clean() {
         wait "$helper" 2>/dev/null || true
     fi
     docker rm -f "$name" >/dev/null 2>&1 || true
-    docker image rm -f "$image:amd64" "$image:arm64" >/dev/null 2>&1 || true
+    docker image rm -f "$image:amd64" "$image:arm64" "$doz_image:amd64" "$doz_image:arm64" >/dev/null 2>&1 || true
     rm -rf "$work"
 }
 trap clean EXIT
@@ -35,8 +36,10 @@ fi
 limits=(--read-only --cap-drop ALL --security-opt no-new-privileges)
 
 build() {
-    docker buildx build --quiet --load --platform "linux/$1" --build-arg "FEATURES=$features" \
-        --tag "$image:$1" . >/dev/null
+    docker buildx build --quiet --load --platform "linux/$1" --target dozenal \
+        --build-arg "FEATURES=$features" --tag "$image:$1" . >/dev/null
+    docker buildx build --quiet --load --platform "linux/$1" --target doz \
+        --build-arg PACKAGE=dozenal-cli --build-arg BIN=doz --tag "$doz_image:$1" . >/dev/null
 }
 build amd64 &
 other=$!
@@ -122,5 +125,19 @@ for arch in amd64 arm64; do
     fi
 
     size="$(wc -c <"$work/server" | xargs)"
-    echo "ok: $arch, $((size / 1024)) KiB"
+    echo "ok: dozenal $arch, $((size / 1024)) KiB"
+
+    # Verify the `doz` CLI scratch image for the same architecture.
+    files_of --platform "linux/$arch" "$doz_image:$arch"
+    docker cp -q "$name:/doz" "$work/doz"
+    docker rm "$name" >/dev/null
+    [ "$(cat "$work/files")" = doz ] || fail "doz $arch: the image holds more than the program: $(cat "$work/files")"
+    [ "$(od -An -tx1 -j18 -N2 "$work/doz" | xargs)" = "$machine" ] || fail "doz $arch: built for another processor"
+    [ "$(docker image inspect --format '{{.Config.User}}' "$doz_image:$arch")" = 65532:65532 ] || fail "doz $arch: runs as another user"
+    doz_run=(docker run --rm --interactive --platform "linux/$arch" "${limits[@]}" --network none "$doz_image:$arch")
+    "${doz_run[@]}" --version >/dev/null || fail "doz $arch: --version failed"
+    doz_out="$("${doz_run[@]}" <<< "35")" || fail "doz $arch: conversion failed"
+    [ "$doz_out" = "2Ɛ" ] || fail "doz $arch: unexpected output: $doz_out"
+    doz_size="$(wc -c <"$work/doz" | xargs)"
+    echo "ok: doz $arch, $((doz_size / 1024)) KiB"
 done

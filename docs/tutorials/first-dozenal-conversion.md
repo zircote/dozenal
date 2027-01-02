@@ -43,22 +43,22 @@ terminal.
 - Rust 1.95 or later installed (`rustc --version` prints a version).
 - This repository checked out with your terminal in the workspace root.
 
-## Step 1 — Build the `doz` example binary
+## Step 1 — Build the `doz` CLI binary
 
 Run:
 
 ```bash
-cargo build -p dozenal-core --example doz
+cargo build -p dozenal-cli
 ```
 
-You should see Cargo compile `dozenal-core` and finish without errors.
+You should see Cargo compile `dozenal-core` and `dozenal-cli` and finish without errors.
 
 ## Step 2 — Translate a mixed phrase of digits and English number words
 
 Run:
 
 ```bash
-cargo run -q -p dozenal-core --example doz -- "She bought 35 apples and forty-seven pears."
+cargo run -q -p dozenal-cli -- "She bought 35 apples and forty-seven pears."
 ```
 
 You should see:
@@ -75,7 +75,7 @@ surrounding prose stayed intact.
 Run:
 
 ```bash
-cargo run -q -p dozenal-core --example doz -- --num 19.95
+cargo run -q -p dozenal-cli -- --num 19.95
 ```
 
 You should see:
@@ -96,7 +96,7 @@ repeating cycle.
 Run:
 
 ```bash
-cargo run -q -p dozenal-core --example doz -- --calc "(2Ɛ + 1) * (1/3 + 1/6)"
+cargo run -q -p dozenal-cli -- --calc "(2Ɛ + 1) * (1/3 + 1/6)"
 ```
 
 You should see:

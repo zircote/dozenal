@@ -10,7 +10,7 @@ tags:
   - dependencies
 status: accepted
 created: 2027-01-01
-updated: 2027-01-01
+updated: 2027-01-02
 author: project owner
 project: dozenal
 related:
@@ -214,17 +214,17 @@ nine-crate workspace with zero unused workspace members or dependencies.
 
 ## Audit
 
-### 2027-01-01
+### 2027-01-02
 
-**Status:** Pending
+**Status:** Compliant
 
 **Findings:**
 
 | Finding | Files | Anchor | Assessment |
 |---|---|---|---|
-| Workspace pruned to 9 crates and 18 external dependencies | `Cargo.toml` | `[workspace]` | compliant |
-| `just gate` and `just features` verification pending CI | `.github/workflows/ci.yml` | `gate` | Not assessed |
+| Unused template crates, dependencies, and sync scripts removed (workspace later added `dozenal-cli` as a 10th crate in `v0.1.1`) | `Cargo.toml` | `[workspace]` | compliant |
+| `just gate` and `just features --ends` pass locally and on GitHub Actions | `.github/workflows/ci.yml` | `gate` | compliant |
 
-**Summary:** Unused template crates, dependencies, and sync scripts have been removed; full CI gate verification is pending on the cleanup pull request.
+**Summary:** Unused template crates, dependencies, and sync scripts are removed; full `just gate`, `just features --ends`, and MCP 2026-07-28 conformance pass locally and in CI.
 
-**Action Required:** Confirm `just gate` passes locally and on GitHub Actions before merging.
+**Action Required:** None.

@@ -139,6 +139,12 @@ fn title_case(text: &str) -> String {
     out
 }
 
+/// Maximum input length in bytes accepted by [`parse_english_number_words`].
+pub const MAX_WORD_INPUT_LEN: usize = 1_024;
+
+/// Maximum token count accepted by English number-word parsing.
+const MAX_WORD_TOKENS: usize = 64;
+
 /// Parses an English written number phrase into an exact [`ParsedWordNumber`].
 ///
 /// Supports cardinals, ordinals, negatives, spoken decimals (`two point five`), spoken
@@ -149,9 +155,17 @@ pub fn parse_english_number_words(input: &str) -> Result<ParsedWordNumber, Dozen
     if trimmed.is_empty() {
         return Err(DozenalError::EmptyInput);
     }
+    if trimmed.len() > MAX_WORD_INPUT_LEN {
+        return Err(DozenalError::LimitExceeded("number phrase too long"));
+    }
     let tokens = tokenize_words(trimmed);
     if tokens.is_empty() {
         return Err(DozenalError::InvalidWordNumber(trimmed.to_owned()));
+    }
+    if tokens.len() > MAX_WORD_TOKENS {
+        return Err(DozenalError::LimitExceeded(
+            "number phrase has too many words",
+        ));
     }
     parse_word_tokens(&tokens)
 }
@@ -202,10 +216,12 @@ pub fn format_dozenal_words(
     };
     let formatted = format_dozenal_rounded(&abs_val, &opts);
     let (int_str, frac_str) = formatted.split_once(';').unwrap_or((&formatted, ""));
-    let int_part = abs_val
-        .numer()
-        .div_rem(abs_val.denom())
-        .map_or_else(|_| BigUint::zero(), |(quot, _)| quot);
+    let rounded_is_zero = int_str == "0" && frac_str.is_empty();
+    let effective_prefix = if value.is_negative() && !rounded_is_zero {
+        "minus "
+    } else {
+        ""
+    };
     let int_words = if int_str == "0" {
         if style == LexicalStyle::Sdn {
             "nil".to_owned()
@@ -213,10 +229,12 @@ pub fn format_dozenal_words(
             "zero".to_owned()
         }
     } else {
+        let int_part = BigUint::from_digits(int_str, 12, crate::dialect::decode_dozenal_digit)
+            .unwrap_or_else(|_| BigUint::zero());
         format_integer_words(&int_part, style, NumberForm::Cardinal)
     };
     if frac_str.is_empty() {
-        return format!("{prefix}{int_words}");
+        return format!("{effective_prefix}{int_words}");
     }
     let frac_words: Vec<&str> = frac_str
         .chars()
@@ -230,7 +248,10 @@ pub fn format_dozenal_words(
     } else {
         " (approx)"
     };
-    format!("{prefix}{int_words} dit {}{suffix}", frac_words.join(" "))
+    format!(
+        "{effective_prefix}{int_words} dit {}{suffix}",
+        frac_words.join(" ")
+    )
 }
 
 fn format_integer_words(value: &BigUint, style: LexicalStyle, form: NumberForm) -> String {
@@ -488,18 +509,25 @@ where
         };
         let block = format_block(gross, dozen, unit);
         if !block.is_empty() {
-            let scale = scales.get(scale_idx).copied().unwrap_or("");
-            if scale.is_empty() {
-                groups.push(block);
-            } else {
-                groups.push(format!("{block} {scale}"));
-            }
+            let group = match scales.get(scale_idx).copied() {
+                Some("") => block,
+                Some(scale) => format!("{block} {scale}"),
+                None => format!("{block} {}-mo", sdn_count_stem(scale_idx)),
+            };
+            groups.push(group);
         }
         end = start;
         scale_idx += 1;
     }
     groups.reverse();
     groups.join(" ")
+}
+
+fn sdn_count_stem(count: usize) -> String {
+    to_base12_digits(&BigUint::from_u64(count as u64))
+        .into_iter()
+        .map(|digit| digit_word(digit, LexicalStyle::Sdn))
+        .collect()
 }
 
 fn ordinalize(words: &str) -> String {
@@ -669,6 +697,7 @@ fn parse_integer_word_tokens(tokens: &[String]) -> Result<(BigUint, NumberForm),
     let mut total = BigUint::zero();
     let mut current = BigUint::zero();
     let mut state = BlockState::Empty;
+    let mut has_block_value = false;
     let mut saw_value = false;
     let mut saw_ordinal = false;
 
@@ -690,6 +719,7 @@ fn parse_integer_word_tokens(tokens: &[String]) -> Result<(BigUint, NumberForm),
             {
                 current.add_u32_assign(1);
                 state = BlockState::UnitOrTeen;
+                has_block_value = true;
                 saw_value = true;
                 continue;
             }
@@ -704,28 +734,31 @@ fn parse_integer_word_tokens(tokens: &[String]) -> Result<(BigUint, NumberForm),
         if let Some((val, is_ord)) = cardinal_or_ordinal_small(tok) {
             state = validate_small_transition(state, val)?;
             current.add_u32_assign(val);
+            has_block_value = true;
             saw_value = true;
             saw_ordinal = is_ord;
             continue;
         }
         if let Some((mult, is_ord)) = small_multiplier_word(tok) {
-            if current.is_zero() {
+            if !has_block_value {
                 current = BigUint::one();
             }
             current.mul_u32_assign(mult);
             state = BlockState::Scale;
+            has_block_value = true;
             saw_value = true;
             saw_ordinal = is_ord;
             continue;
         }
         if let Some((exp10, is_ord)) = large_scale_word(tok) {
-            if current.is_zero() {
+            if !has_block_value {
                 current = BigUint::one();
             }
             let factor = BigUint::from_u64(10).pow_u32(exp10)?;
-            total = total.add(&current.mul(&factor));
+            total = total.add(&current.checked_mul(&factor)?);
             current = BigUint::zero();
             state = BlockState::Scale;
+            has_block_value = false;
             saw_value = true;
             saw_ordinal = is_ord;
             continue;
@@ -889,6 +922,8 @@ fn fraction_denom_word(word: &str) -> Option<(u64, bool)> {
         "fifths" => Some((5, true)),
         "sixth" => Some((6, false)),
         "sixths" => Some((6, true)),
+        "seventh" => Some((7, false)),
+        "sevenths" => Some((7, true)),
         "eighth" => Some((8, false)),
         "eighths" => Some((8, true)),
         "ninth" => Some((9, false)),
