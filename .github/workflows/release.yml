@@ -57,13 +57,14 @@ jobs:
         run: |
           set -euo pipefail
           META=$(cargo metadata --no-deps --locked --format-version 1)
-          BINS=$(jq -c '[.packages[].targets[] | select(.kind | index("bin")) | .name] | unique' <<< "$META")
+          # Exclude internal mcpref-* test binaries; ship project binaries only (dozenal, doz).
+          BINS=$(jq -c '[.packages[] | select(.name | startswith("mcpref-") | not) | .targets[] | select(.kind | index("bin")) | .name] | unique' <<< "$META")
           BIN_COUNT=$(jq -r 'length' <<< "$BINS")
           if [ "$BIN_COUNT" -eq 0 ]; then
-            echo "::error::no [[bin]] target found in the workspace"
+            echo "::error::no shippable [[bin]] target found in the workspace"
             exit 1
           fi
-          CRATES=$(jq -c '[.packages[] | .name as $crate | .targets[] | select(.kind | index("bin")) | {(.name): $crate}] | add' <<< "$META")
+          CRATES=$(jq -c '[.packages[] | select(.name | startswith("mcpref-") | not) | .name as $crate | .targets[] | select(.kind | index("bin")) | {(.name): $crate}] | add' <<< "$META")
           MANIFEST_VERSION="$(scripts/manifest-version.sh)"
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             VERSION="${GITHUB_REF#refs/tags/v}"

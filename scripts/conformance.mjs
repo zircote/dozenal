@@ -81,10 +81,18 @@ async function startServer(bin) {
   });
   const rl = createInterface({ input: child.stderr });
   const port = await new Promise((resolvePort, rejectPort) => {
-    const timer = setTimeout(() => rejectPort(new Error('timed out waiting for http_listening')), 15_000);
-    child.once('exit', (code) => {
+    const failStart = (err) => {
       clearTimeout(timer);
-      rejectPort(new Error(`dozenal exited before listening (code ${code})`));
+      rl.close();
+      child.kill('SIGTERM');
+      rejectPort(err);
+    };
+    const timer = setTimeout(
+      () => failStart(new Error('timed out waiting for http_listening')),
+      15_000,
+    );
+    child.once('exit', (code) => {
+      failStart(new Error(`dozenal exited before listening (code ${code})`));
     });
     rl.on('line', (line) => {
       try {
@@ -105,7 +113,13 @@ function findChecksJson(outputDir) {
   const dirs = readdirSync(outputDir).sort();
   for (let i = dirs.length - 1; i >= 0; i -= 1) {
     const candidate = join(outputDir, dirs[i], 'checks.json');
-    if (existsSync(candidate)) return JSON.parse(readFileSync(candidate, 'utf8'));
+    if (existsSync(candidate)) {
+      try {
+        return JSON.parse(readFileSync(candidate, 'utf8'));
+      } catch {
+        return null;
+      }
+    }
   }
   return null;
 }
@@ -131,6 +145,9 @@ function runScenario(url, scenario, workDir) {
   );
   if (run.error) {
     return { ok: false, message: `failed to run ${PACKAGE}: ${run.error.message}` };
+  }
+  if (run.signal) {
+    return { ok: false, message: `${PACKAGE} terminated by signal ${run.signal}` };
   }
   const checks = existsSync(outDir) ? findChecksJson(outDir) : null;
   if (!Array.isArray(checks) || checks.length === 0) {

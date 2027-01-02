@@ -61,7 +61,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # stable
         with:
           toolchain: stable
-      - run: cargo build -p dozenal --locked
+      - run: cargo build -p dozenal --all-features --locked
       - run: cargo test -p dozenal --test conformance --all-features --locked
       - run: node scripts/conformance.mjs --bin target/debug/dozenal
 

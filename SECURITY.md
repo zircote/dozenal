@@ -59,10 +59,12 @@ for PT in sast sca iac-license secrets; do
 done
 ```
 
-### Container image (`ghcr.io/zircote/dozenal`)
+### Container images (`ghcr.io/zircote/dozenal/<bin>`)
+
+One minimal scratch image is published for each binary (`dozenal` MCP server and `doz` CLI):
 
 ```bash
-IMAGE=ghcr.io/zircote/dozenal
+IMAGE=ghcr.io/zircote/dozenal/dozenal   # or ghcr.io/zircote/dozenal/doz
 DIGEST=$(docker buildx imagetools inspect "${IMAGE}:${VERSION}" --format '{{.Manifest.Digest}}')
 
 gh attestation verify "oci://${IMAGE}@${DIGEST}" \

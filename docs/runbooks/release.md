@@ -15,17 +15,19 @@ This runbook takes `dozenal` from finished work on `main` to a published, attest
 release across three workflows triggered by a signed `vX.Y.Z` tag:
 
 - `.github/workflows/release.yml`: builds five platform binaries (`linux-amd64`, `linux-arm64`,
-  `macos-arm64`, `macos-amd64`, `windows-amd64`), generates a reproducible source snapshot and
-  CycloneDX SBOM, runs workspace tests, official MCP `2026-07-28` conformance, `cargo audit`,
-  `cargo deny`, and four security/quality gate scans (CodeQL SAST, OSV SCA, Trivy IaC/license,
-  Gitleaks + TruffleHog secrets), attests every binary, SBOM, source snapshot, and gate verdict,
-  verifies all attestations fail-closed, and publishes the GitHub Release.
+  `macos-arm64`, `macos-amd64`, `windows-amd64`) for each shippable binary (`dozenal` and `doz`),
+  generates a reproducible source snapshot and CycloneDX SBOM, runs workspace tests, official MCP
+  `2026-07-28` conformance, `cargo audit`, `cargo deny`, and four security/quality gate scans
+  (CodeQL SAST, OSV SCA, Trivy IaC/license, Gitleaks + TruffleHog secrets), attests every binary,
+  SBOM, source snapshot, and gate verdict, verifies all attestations fail-closed, and publishes the
+  GitHub Release.
 - `.github/workflows/publish.yml`: publishes `dozenal-core` to `crates.io` via Trusted Publishing
   (OIDC), downloads the live `.crate` back from `static.crates.io`, verifies SHA-256 byte equality
   against local `cargo package`, attests SLSA provenance, and verifies the attestation.
-- `.github/workflows/release-docker.yml`: builds and pushes the multi-arch scratch container image
-  (`ghcr.io/zircote/dozenal`), signs and attests it through `sign-and-attest.yml`, verifies it
-  fail-closed, and attests the Trivy `container-scan/v1` verdict.
+- `.github/workflows/release-docker.yml`: builds and pushes multi-arch scratch container images for
+  both binaries (`ghcr.io/zircote/dozenal/dozenal` and `ghcr.io/zircote/dozenal/doz`), signs and
+  attests each image through `sign-and-attest.yml`, verifies each image fail-closed, and attests the
+  Trivy `container-scan/v1` verdict.
 
 If this runbook disagrees with any workflow file, the workflow is right: update this page.
 
@@ -117,10 +119,11 @@ From an empty temporary folder, download the release and run every verification 
 gh release download vX.Y.Z --repo zircote/dozenal
 ```
 
-The release is complete when all 8 release files are present (5 platform binaries, CycloneDX SBOM,
-source snapshot, and `checksums.txt`), every binary, SBOM, source gate verdict, container image,
-and `dozenal-core` `.crate` verifies cleanly, and `./dozenal-X.Y.Z-<platform> --version` prints
-`dozenal X.Y.Z`.
+The release is complete when all 13 release files are present (5 platform binaries for `dozenal`,
+5 platform binaries for `doz`, CycloneDX SBOM, source snapshot, and `checksums.txt`), every binary,
+SBOM, source gate verdict, container image (`dozenal` and `doz`), and `dozenal-core` `.crate`
+verifies cleanly, and `./dozenal-X.Y.Z-<platform> --version` and `./doz-X.Y.Z-<platform> --version`
+print `X.Y.Z`.
 
 ## If something fails
 
