@@ -17,6 +17,10 @@ path = "src/main.rs"
 
 # Leaves out a test when a feature that it needs is off.
 [[test]]
+name = "conformance"
+required-features = ["stdio", "http", "tools"]
+
+[[test]]
 name = "safety"
 required-features = ["tools"]
 
