@@ -7,6 +7,7 @@ members = [
     "crates/mcpref-stdio",
     "crates/mcpref-http",
     "crates/dozenal-core",
+    "crates/dozenal-cli",
     "crates/dozenal-custom",
     "crates/mcpref-testkit",
     "crates/mcpref-server",

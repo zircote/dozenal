@@ -1,9 +1,14 @@
-# The program alone, in an image with nothing else: no shell, no libraries, no package manager.
+# Minimal scratch images for the workspace binaries (`dozenal` MCP server and `doz` CLI):
+# no shell, no dynamic libraries, no package manager.
 #
-# FEATURES is the list for Cargo, such as "stdio,tools". Empty means the default ones.
+# Build examples:
+#   docker build --tag dozenal .
+#   docker build --target doz --build-arg PACKAGE=dozenal-cli --build-arg BIN=doz --tag doz .
 
 FROM --platform=$BUILDPLATFORM rust:1.101.0-alpine@sha256:8d4d01b8a90fa378730b35ca7a07c6dae02c95a3b4ca5e4905807206f26ae997 AS build
 ARG TARGETARCH
+ARG PACKAGE=dozenal
+ARG BIN=dozenal
 ARG FEATURES=""
 WORKDIR /src
 COPY . .
@@ -19,12 +24,17 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     esac; \
     rustup target add "$target"; \
     if [ -n "$FEATURES" ]; then set -- --no-default-features --features "$FEATURES"; else set --; fi; \
-    cargo build --release --locked --target "$target" -p dozenal "$@"; \
-    cp "target/$target/release/dozenal" /server
+    cargo build --release --locked --target "$target" -p "$PACKAGE" --bin "$BIN" "$@"; \
+    cp "target/$target/release/$BIN" /bin-out
 
-FROM scratch
-COPY --from=build /server /server
-# A number, because the image has no list of users. Nothing in the image belongs to this one.
+FROM scratch AS doz
+COPY --from=build /bin-out /doz
+USER 65532:65532
+ENTRYPOINT ["/doz"]
+
+# Default final stage builds the `dozenal` MCP server binary.
+FROM scratch AS dozenal
+COPY --from=build /bin-out /server
 USER 65532:65532
 ENTRYPOINT ["/server"]
 CMD ["stdio"]

@@ -9,7 +9,6 @@ repository.workspace = true
 readme = "../../README.md"
 keywords = ["dozenal", "duodecimal", "base-12", "math", "conversion"]
 categories = ["mathematics", "text-processing", "science"]
-publish = false
 
 [lints]
 workspace = true

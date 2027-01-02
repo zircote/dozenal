@@ -211,7 +211,19 @@ mod conformance {
         serde_json::from_str(&line).unwrap()
     }
 
-    fn start_http() -> (Child, BufReader<ChildStderr>, u16) {
+    struct HttpServer {
+        child: Child,
+        port: u16,
+    }
+
+    impl Drop for HttpServer {
+        fn drop(&mut self) {
+            let _ = self.child.kill();
+            let _ = self.child.wait();
+        }
+    }
+
+    fn start_http() -> HttpServer {
         let mut child = Command::new(env!("CARGO_BIN_EXE_dozenal"))
             .args(["http", "--listen", "127.0.0.1:0"])
             .stderr(Stdio::piped())
@@ -223,7 +235,12 @@ mod conformance {
         let listening = read_event(&mut log);
         assert_eq!(listening["event"], "http_listening");
         let port = u16::try_from(listening["port"].as_u64().unwrap()).unwrap();
-        (child, log, port)
+        // Drain remaining stderr so future requests cannot block on a full pipe.
+        std::thread::spawn(move || {
+            let mut sink = String::new();
+            let _ = log.read_to_string(&mut sink);
+        });
+        HttpServer { child, port }
     }
 
     fn send_raw(port: u16, raw: &str) -> (u16, String) {
@@ -397,11 +414,19 @@ mod conformance {
 
     #[test]
     fn http_conformance_covers_stateless_headers_rebinding_and_tool_calls() {
-        let (mut child, _log, port) = start_http();
-        assert_http_positive(port);
-        assert_http_negative(port);
-        let pid = child.id().to_string();
-        assert!(Command::new("kill").arg(pid).status().unwrap().success());
-        assert_eq!(child.wait().unwrap().code(), Some(0));
+        let mut server = start_http();
+        assert_http_positive(server.port);
+        assert_http_negative(server.port);
+        #[cfg(unix)]
+        {
+            let pid = server.child.id().to_string();
+            assert!(Command::new("kill").arg(pid).status().unwrap().success());
+            assert_eq!(server.child.wait().unwrap().code(), Some(0));
+        }
+        #[cfg(not(unix))]
+        {
+            let _ = server.child.kill();
+            let _ = server.child.wait();
+        }
     }
 }

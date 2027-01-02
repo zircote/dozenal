@@ -56,13 +56,13 @@ Example MCP client configuration (stdio):
 }
 ```
 
-### Quick CLI (`doz` example)
+### Standalone CLI (`doz`)
 
 ```bash
-cargo run -p dozenal-core --example doz -- "thirty-five and 47"
-echo "She bought 35 apples and forty-seven pears." | cargo run -p dozenal-core --example doz
-cargo run -p dozenal-core --example doz -- --num 19.95
-cargo run -p dozenal-core --example doz -- --calc "(2Ɛ + 1) * (1/3 + 1/6)"
+cargo run -p dozenal-cli -- "thirty-five and 47"
+echo "She bought 35 apples and forty-seven pears." | cargo run -p dozenal-cli
+cargo run -p dozenal-cli -- --num 19.95
+cargo run -p dozenal-cli -- --calc "(2Ɛ + 1) * (1/3 + 1/6)"
 ```
 
 See the [dozenal-core crate and MCP tool reference](docs/reference/dozenal-api-and-tools.md) and [first dozenal conversion tutorial](docs/tutorials/first-dozenal-conversion.md).

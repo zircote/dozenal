@@ -1,0 +1,63 @@
+---
+name: Quality Gates
+
+# Weekly scheduled security and quality posture scans (release tags run and
+# attest their own scans in release.yml). Calls central SHA-pinned reusable
+# workflows in modeled-information-format/.github.
+
+"on":
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  sast:
+    permissions:
+      security-events: write
+      contents: read
+      actions: read
+      packages: read # required by reusable-sast-codeql.yml
+    uses: modeled-information-format/.github/.github/workflows/reusable-sast-codeql.yml@29d86ac8ebdbc47f14619a7ac7781612322308be # main, 2027-01-01
+    with:
+      languages: rust
+      build-mode: none
+
+  sca:
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+      pull-requests: write # required by reusable-sca-osv.yml
+    uses: modeled-information-format/.github/.github/workflows/reusable-sca-osv.yml@29d86ac8ebdbc47f14619a7ac7781612322308be # main, 2027-01-01
+    with:
+      fail-on-severity: high
+      scan-args: |-
+        --lockfile=Cargo.lock
+
+  trivy:
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+      packages: read # required by reusable-trivy.yml
+    uses: modeled-information-format/.github/.github/workflows/reusable-trivy.yml@29d86ac8ebdbc47f14619a7ac7781612322308be # main, 2027-01-01
+    with:
+      scan-iac: true
+
+  scorecard:
+    if: github.event_name == 'schedule'
+    permissions:
+      security-events: write
+      id-token: write
+      contents: read
+      actions: read
+    uses: modeled-information-format/.github/.github/workflows/reusable-scorecard.yml@29d86ac8ebdbc47f14619a7ac7781612322308be # main, 2027-01-01
+    with:
+      publish-results: false

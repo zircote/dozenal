@@ -323,6 +323,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "dozenal-cli"
+version = "0.1.0"
+dependencies = [
+ "dozenal-core",
+ "serde_json",
+]
+
+[[package]]
 name = "dozenal-core"
 version = "0.1.0"
 dependencies = [

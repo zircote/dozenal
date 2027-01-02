@@ -1,0 +1,228 @@
+---
+name: Docker Release
+
+# Builds minimal scratch container images for every shippable workspace binary
+# (`dozenal` MCP server and `doz` CLI).
+# - On tag push (`v*.*.*`): builds and pushes multi-arch (`linux/amd64,linux/arm64`)
+#   images to `ghcr.io/zircote/dozenal/<bin>`, signs and attests every image via
+#   the central SLSA Build L3 signer workflow (provenance + Cosign keyless
+#   signature + CycloneDX SBOM + Grype scan), verifies every image fail-closed,
+#   and runs Trivy image scan + `container-scan/v1` attestation.
+# - On `workflow_dispatch`: rehearses `linux/amd64` builds without pushing.
+
+"on":
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: "Comma-separated buildx platform list"
+        type: string
+        default: linux/amd64
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref_type == 'tag' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  meta:
+    name: Resolve Shippable Binaries
+    runs-on: ubuntu-latest
+    outputs:
+      bins: ${{ steps.meta.outputs.bins }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # stable
+        with:
+          toolchain: stable
+
+      - name: Resolve workspace binary targets
+        id: meta
+        run: |
+          set -euo pipefail
+          BINS=$(cargo metadata --no-deps --locked --format-version 1 \
+            | jq -c '[.packages[] | select(.name | startswith("mcpref-") | not) | .targets[] | select(.kind | index("bin")) | .name] | unique')
+          echo "bins=${BINS}" >> "$GITHUB_OUTPUT"
+          echo "Resolved shippable bins: ${BINS}"
+
+  build:
+    name: Build and Push Container Images
+    needs: [meta]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # push images to ghcr.io on tag
+    outputs:
+      digests: ${{ steps.collect.outputs.digests }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify build steps cover every shippable binary
+        env:
+          RESOLVED_BINS: ${{ needs.meta.outputs.bins }}
+        run: |
+          set -euo pipefail
+          expected='["doz","dozenal"]'
+          actual=$(jq -cS 'sort' <<< "${RESOLVED_BINS}")
+          if [ "${actual}" != "$(jq -cS 'sort' <<< "${expected}")" ]; then
+            echo "::error::Workspace binaries ${actual} do not match release-docker.yml steps ${expected}"
+            exit 1
+          fi
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v3.4.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v3.9.0
+
+      # ---- dozenal (MCP server) --------------------------------------------
+      - name: Extract Docker metadata (dozenal)
+        id: meta-dozenal
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.0.0
+        with:
+          images: ${{ env.REGISTRY }}/${{ github.repository }}/dozenal
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+            type=sha
+
+      - name: Build and push image (dozenal)
+        id: build-dozenal
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v6.10.0
+        with:
+          context: .
+          target: dozenal
+          platforms: ${{ github.ref_type == 'tag' && 'linux/amd64,linux/arm64' || inputs.platforms || 'linux/amd64' }}
+          push: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') }}
+          tags: ${{ steps.meta-dozenal.outputs.tags }}
+          labels: ${{ steps.meta-dozenal.outputs.labels }}
+          cache-from: type=gha,scope=docker-shared
+          cache-to: type=gha,mode=max,scope=docker-shared
+          build-args: |
+            PACKAGE=dozenal
+            BIN=dozenal
+
+      # ---- doz (CLI binary) ------------------------------------------------
+      - name: Extract Docker metadata (doz)
+        id: meta-doz
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.0.0
+        with:
+          images: ${{ env.REGISTRY }}/${{ github.repository }}/doz
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+            type=sha
+
+      - name: Build and push image (doz)
+        id: build-doz
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v6.10.0
+        with:
+          context: .
+          target: doz
+          platforms: ${{ github.ref_type == 'tag' && 'linux/amd64,linux/arm64' || inputs.platforms || 'linux/amd64' }}
+          push: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') }}
+          tags: ${{ steps.meta-doz.outputs.tags }}
+          labels: ${{ steps.meta-doz.outputs.labels }}
+          cache-from: type=gha,scope=docker-shared
+          build-args: |
+            PACKAGE=dozenal-cli
+            BIN=doz
+
+      - name: Collect image digests
+        id: collect
+        env:
+          DIGEST_DOZENAL: ${{ steps.build-dozenal.outputs.digest }}
+          DIGEST_DOZ: ${{ steps.build-doz.outputs.digest }}
+        run: |
+          set -euo pipefail
+          JSON=$(jq -cn --arg dozenal "${DIGEST_DOZENAL}" --arg doz "${DIGEST_DOZ}" '{"dozenal": $dozenal, "doz": $doz}')
+          echo "digests=${JSON}" >> "$GITHUB_OUTPUT"
+          echo "Collected digests: ${JSON}"
+
+  sign:
+    name: Sign and Attest Image (${{ matrix.bin }})
+    needs: [meta, build]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    strategy:
+      fail-fast: false
+      matrix:
+        bin: ${{ fromJson(needs.meta.outputs.bins) }}
+    permissions:
+      id-token: write
+      attestations: write
+      packages: write
+      contents: read
+    uses: modeled-information-format/.github/.github/workflows/sign-and-attest.yml@29d86ac8ebdbc47f14619a7ac7781612322308be # main, 2027-01-01
+    with:
+      image-name: ghcr.io/${{ github.repository }}/${{ matrix.bin }}
+      image-digest: ${{ fromJson(needs.build.outputs.digests)[matrix.bin] }}
+
+  verify:
+    name: Verify Image Attestations (${{ matrix.bin }})
+    needs: [meta, build, sign]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    strategy:
+      fail-fast: false
+      matrix:
+        bin: ${{ fromJson(needs.meta.outputs.bins) }}
+    permissions:
+      id-token: write
+      attestations: read
+      packages: read
+      contents: read
+    uses: modeled-information-format/.github/.github/workflows/verify-attestation.yml@29d86ac8ebdbc47f14619a7ac7781612322308be # main, 2027-01-01
+    with:
+      image-ref: ghcr.io/${{ github.repository }}/${{ matrix.bin }}@${{ fromJson(needs.build.outputs.digests)[matrix.bin] }}
+      attestation-repo: ${{ github.repository }}
+
+  gate-image:
+    name: Gate - Trivy (image)
+    needs: [meta, build]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+      packages: read
+    uses: modeled-information-format/.github/.github/workflows/reusable-trivy.yml@29d86ac8ebdbc47f14619a7ac7781612322308be # main, 2027-01-01
+    with:
+      image-ref: ghcr.io/${{ github.repository }}/${{ fromJson(needs.meta.outputs.bins)[0] }}@${{ fromJson(needs.build.outputs.digests)[fromJson(needs.meta.outputs.bins)[0]] }}
+      scan-iac: false
+
+  attest-container-scan:
+    name: Attest - Container scan
+    needs: [meta, build, gate-image]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    permissions:
+      id-token: write
+      attestations: write
+      contents: read
+    uses: modeled-information-format/.github/.github/workflows/reusable-attest-scan.yml@29d86ac8ebdbc47f14619a7ac7781612322308be # main, 2027-01-01
+    with:
+      subject-name: ghcr.io/${{ github.repository }}/${{ fromJson(needs.meta.outputs.bins)[0] }}
+      subject-digest: ${{ fromJson(needs.build.outputs.digests)[fromJson(needs.meta.outputs.bins)[0]] }}
+      predicate-type: https://modeled-information-format.github.io/attestations/container-scan/v1
+      predicate-artifact: ${{ needs.gate-image.outputs.image-sarif-artifact }}
+      predicate-filename: ${{ needs.gate-image.outputs.image-sarif-filename }}
