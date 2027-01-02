@@ -5,6 +5,11 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+### Changed
+
+- Mark `dozenal-cli` (providing the `doz` binary) publishable on crates.io alongside
+  `dozenal-core`.
+
 ### Fixed
 
 - Matrix-scan and attest `container-scan/v1` Trivy verdicts for both `dozenal` and `doz` container

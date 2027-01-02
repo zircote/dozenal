@@ -9,7 +9,6 @@ repository.workspace = true
 readme = "../../README.md"
 keywords = ["dozenal", "duodecimal", "base-12", "cli", "math"]
 categories = ["command-line-utilities", "mathematics"]
-publish = false
 
 [[bin]]
 name = "doz"
