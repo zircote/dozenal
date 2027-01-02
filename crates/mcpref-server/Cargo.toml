@@ -9,7 +9,6 @@ repository.workspace = true
 readme = "../../README.md"
 keywords = ["mcp", "server", "protocol"]
 categories = ["network-programming"]
-publish = false
 
 # Sample binary started by this crate's integration tests. The real server is built by `crates/dozenal`.
 [[bin]]

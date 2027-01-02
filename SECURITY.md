@@ -82,10 +82,16 @@ gh attestation verify "oci://${IMAGE}@${DIGEST}" \
   --predicate-type https://modeled-information-format.github.io/attestations/container-scan/v1
 ```
 
-### Published crates (`dozenal-core` and `dozenal-cli`)
+### Published crates
+
+All workspace crates (`dozenal-core`, `dozenal-cli`, `dozenal-custom`, `dozenal`, `mcpref-core`,
+`mcpref-tools`, `mcpref-stdio`, `mcpref-http`, `mcpref-testkit`, `mcpref-server`) are attested with
+SLSA provenance on every tag release:
 
 ```bash
-for CRATE in dozenal-core dozenal-cli; do
+for CRATE in \
+  dozenal-core dozenal-cli dozenal-custom dozenal \
+  mcpref-core mcpref-tools mcpref-stdio mcpref-http mcpref-testkit mcpref-server; do
   curl -fsSL -A 'release-check' \
     -O "https://static.crates.io/crates/${CRATE}/${CRATE}-${VERSION}.crate"
   gh attestation verify "${CRATE}-${VERSION}.crate" \

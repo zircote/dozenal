@@ -1,15 +1,14 @@
 [package]
 name = "dozenal-custom"
-description = "This project's own tools"
+description = "Duodecimal (base-12) Model Context Protocol tools powered by dozenal-core"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 readme = "../../README.md"
-keywords = ["mcp", "server", "protocol"]
-categories = ["network-programming"]
-publish = false
+keywords = ["dozenal", "duodecimal", "base-12", "mcp", "protocol"]
+categories = ["mathematics", "network-programming"]
 
 [lints]
 workspace = true

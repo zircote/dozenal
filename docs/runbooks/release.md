@@ -21,9 +21,10 @@ release across three workflows triggered by a signed `vX.Y.Z` tag:
   (CodeQL SAST, OSV SCA, Trivy IaC/license, Gitleaks + TruffleHog secrets), attests every binary,
   SBOM, source snapshot, and gate verdict, verifies all attestations fail-closed, and publishes the
   GitHub Release.
-- `.github/workflows/publish.yml`: publishes `dozenal-core` and `dozenal-cli` to `crates.io` via
-  Trusted Publishing (OIDC), downloads each live `.crate` back from `static.crates.io`, verifies
-  SHA-256 byte equality against local `cargo package`, attests SLSA provenance, and verifies each
+- `.github/workflows/publish.yml`: publishes all workspace crates (`dozenal-core`, `dozenal-cli`,
+  `dozenal-custom`, `dozenal`, and the `mcpref-*` runtime crates) to `crates.io` via Trusted
+  Publishing (OIDC), downloads each live `.crate` back from `static.crates.io`, verifies SHA-256
+  byte equality against local `cargo package`, attests SLSA provenance, and verifies each
   attestation.
 - `.github/workflows/release-docker.yml`: builds and pushes multi-arch scratch container images for
   both binaries (`ghcr.io/zircote/dozenal/dozenal` and `ghcr.io/zircote/dozenal/doz`), signs and
@@ -43,8 +44,7 @@ If this runbook disagrees with any workflow file, the workflow is right: update 
 ## Publish a new crate for the first time
 
 `crates.io` Trusted Publishing can only be linked to a crate that already exists on `crates.io`.
-Before tagging the first release that publishes a new crate (such as `dozenal-core` or
-`dozenal-cli`):
+Before tagging a release that publishes any new workspace crate:
 
 1. Verify packaging locally:
 
