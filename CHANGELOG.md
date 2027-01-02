@@ -5,6 +5,11 @@ This file follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and 
 
 ## [Unreleased]
 
+### Changed
+
+- Enable crates.io publishing for all remaining workspace crates (`dozenal-cli`, `dozenal-custom`,
+  `dozenal`, `mcpref-core`, `mcpref-tools`, `mcpref-stdio`, `mcpref-http`, `mcpref-testkit`, and
+  `mcpref-server`) alongside `dozenal-core`.
 ## [0.1.2] - 2027-01-02
 
 ### Added

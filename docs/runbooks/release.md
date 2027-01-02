@@ -16,14 +16,16 @@ release across three workflows triggered by a signed `vX.Y.Z` tag:
 
 - `.github/workflows/release.yml`: builds five platform binaries (`linux-amd64`, `linux-arm64`,
   `macos-arm64`, `macos-amd64`, `windows-amd64`) for each shippable binary (`dozenal` and `doz`),
-  generates a reproducible source snapshot, runs workspace tests, official MCP `2026-07-28`
-  conformance, `cargo audit`, `cargo deny`, and four security/quality gate scans (CodeQL SAST, OSV
-  SCA, Trivy IaC/license, Gitleaks + TruffleHog secrets), then — only after tests, conformance, and
-  audits pass — generates the CycloneDX SBOM, attests every binary, SBOM, source snapshot, and gate
-  verdict, verifies all attestations fail-closed, and publishes the GitHub Release.
-- `.github/workflows/publish.yml`: publishes `dozenal-core` to `crates.io` via Trusted Publishing
-  (OIDC), downloads the live `.crate` back from `static.crates.io`, verifies SHA-256 byte equality
-  against local `cargo package`, attests SLSA provenance, and verifies the attestation.
+  generates a reproducible source snapshot and CycloneDX SBOM, runs workspace tests, official MCP
+  `2026-07-28` conformance, `cargo audit`, `cargo deny`, and four security/quality gate scans
+  (CodeQL SAST, OSV SCA, Trivy IaC/license, Gitleaks + TruffleHog secrets), attests every binary,
+  SBOM, source snapshot, and gate verdict, verifies all attestations fail-closed, and publishes the
+  GitHub Release.
+- `.github/workflows/publish.yml`: publishes all workspace crates (`dozenal-core`, `dozenal-cli`,
+  `dozenal-custom`, `dozenal`, and the `mcpref-*` runtime crates) to `crates.io` via Trusted
+  Publishing (OIDC), downloads each live `.crate` back from `static.crates.io`, verifies SHA-256
+  byte equality against local `cargo package`, attests SLSA provenance, and verifies each
+  attestation.
 - `.github/workflows/release-docker.yml`: builds and pushes multi-arch scratch container images for
   both binaries (`ghcr.io/zircote/dozenal/dozenal` and `ghcr.io/zircote/dozenal/doz`), signs and
   attests each image through `sign-and-attest.yml`, verifies each image fail-closed, and attests the
@@ -42,17 +44,17 @@ If this runbook disagrees with any workflow file, the workflow is right: update 
 ## Publish a new crate for the first time
 
 `crates.io` Trusted Publishing can only be linked to a crate that already exists on `crates.io`.
-Before tagging the first release that publishes `dozenal-core`:
+Before tagging a release that publishes any new workspace crate:
 
 1. Verify packaging locally:
 
    ```bash
-   cargo package -p dozenal-core --list
-   cargo publish -p dozenal-core --dry-run
+   cargo package -p <crate> --list
+   cargo publish -p <crate> --dry-run
    ```
 
-2. Publish `0.1.0` once by hand with a short-lived crates.io token, or claim the crate, then open
-   `https://crates.io/crates/dozenal-core/settings` and add a Trusted Publishing configuration for:
+2. Publish once by hand with a short-lived `publish-new` crates.io token, then open
+   `https://crates.io/crates/<crate>/settings` and add a Trusted Publishing configuration for:
    - Repository: `zircote/dozenal`
    - Workflow filename: `publish.yml`
    - Environment: `release`

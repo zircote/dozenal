@@ -9,7 +9,6 @@ repository.workspace = true
 readme = "../../README.md"
 keywords = ["mcp", "server", "protocol"]
 categories = ["network-programming"]
-publish = false
 
 [lints]
 workspace = true
