@@ -53,7 +53,174 @@ fn biguint_and_rational_edge_cases() {
     assert!((neg.to_f64_approx() + 0.75).abs() < 1e-12);
     assert!((Rational::zero().to_f64_approx()).abs() < 1e-12);
     let huge_rat = Rational::new(false, &huge_a, &BigUint::from_u64(10)).unwrap();
-    assert!(huge_rat.to_f64_approx() > 1e37);
+    let approx = huge_rat.to_f64_approx();
+    assert!(approx.is_finite(), "expected finite f64, got {approx}");
+    assert!(
+        approx > 3.4e37 && approx < 3.5e37,
+        "unexpected approx {approx}"
+    );
+    let tiny_rat = Rational::new(
+        false,
+        &BigUint::one(),
+        &BigUint::from_u64(2).pow_u32(100).unwrap(),
+    )
+    .unwrap();
+    let tiny_approx = tiny_rat.to_f64_approx();
+    assert!(
+        tiny_approx > 0.0 && tiny_approx < 1e-29,
+        "got {tiny_approx}"
+    );
+    assert_eq!(BigUint::from_u64(10).to_radix_string(1, |_| '0'), "");
+    assert_eq!(BigUint::from_u64(10).to_radix_string(0, |_| '0'), "");
+}
+
+#[test]
+fn regression_panics_and_dos_limits() {
+    let opts = FormatOptions::default();
+
+    // 1. Multi-byte UTF-8 immediately after digits must never panic.
+    let euro = translate_blob(
+        "Cost is 35€ in 2025—2026 (5’ and 35年).",
+        &BlobOptions::default(),
+    );
+    assert!(euro.translated.contains("2Ɛ€"));
+    assert!(euro.translated.contains("1209—120ᘔ"));
+
+    // 2. Unguarded unary/power recursion and huge chained exponentiation must error cleanly.
+    let unary_bomb = format!("{}1", "-".repeat(100));
+    assert!(evaluate_dozenal(&unary_bomb, &opts).is_err());
+    let power_bomb = format!("{}1", "1^".repeat(100));
+    assert!(evaluate_dozenal(&power_bomb, &opts).is_err());
+    assert!(evaluate_dozenal("((2^1228)^1228)", &opts).is_err());
+    assert!(evaluate_dozenal(&"1+".repeat(1_500), &opts).is_err());
+
+    // 3. Unary minus precedence: -2^2 = -(2^2) = -4, while (-2)^2 = 4 and 2^-2 = 0;3.
+    assert_eq!(evaluate_dozenal("-2 ^ 2", &opts).unwrap().exact, "-4");
+    assert_eq!(evaluate_dozenal("(-2) ^ 2", &opts).unwrap().exact, "4");
+    assert_eq!(evaluate_dozenal("2 ^ -2", &opts).unwrap().exact, "0;3");
+
+    // 4. Pitch-class transpose overflow and lowercase open-E / enharmonics.
+    let pcs = analyze_pitch_classes(
+        &["G".to_owned(), "ɛ".to_owned()],
+        250,
+        0,
+        Dialect::Syllabics,
+    )
+    .unwrap();
+    assert_eq!(pcs.pitch_classes, vec![7, 11]);
+    assert_eq!(pcs.transposed_glyphs, vec!["5", "9"]);
+    let enh = analyze_pitch_classes(
+        &[
+            "Cb".to_owned(),
+            "B#".to_owned(),
+            "E#".to_owned(),
+            "Fb".to_owned(),
+            "F♯".to_owned(),
+        ],
+        0,
+        0,
+        Dialect::Syllabics,
+    )
+    .unwrap();
+    assert_eq!(enh.pitch_classes, vec![0, 4, 5, 6, 11]);
+
+    // 5. Conversion parser rejects empty cycles and spaces inside mantissas.
+    assert!(parse_decimal("0.()").is_err());
+    assert!(parse_decimal("0.5()").is_err());
+    assert!(parse_decimal("1 2 3").is_err());
+}
+
+#[test]
+fn regression_math_and_parsing_bugs() {
+    let opts = FormatOptions::default();
+
+    // 6. Lexical rounding carry, negative rounding to zero, sevenths, zero hundred, large scales.
+    let near_one = Rational::from_ratio(23, 24).unwrap();
+    assert_eq!(
+        format_dozenal_words(&near_one, LexicalStyle::Colloquial, NumberForm::Cardinal, 1),
+        "one"
+    );
+    let near_two = Rational::from_ratio(47, 24).unwrap();
+    assert_eq!(
+        format_dozenal_words(&near_two, LexicalStyle::Colloquial, NumberForm::Cardinal, 1),
+        "two"
+    );
+    let tiny_neg = Rational::from_ratio(-1, 24).unwrap();
+    assert_eq!(
+        format_dozenal_words(&tiny_neg, LexicalStyle::Colloquial, NumberForm::Cardinal, 0),
+        "zero"
+    );
+    assert_eq!(
+        parse_english_number_words("two sevenths").unwrap().value,
+        Rational::from_ratio(2, 7).unwrap()
+    );
+    assert_eq!(
+        parse_english_number_words("zero hundred").unwrap().value,
+        Rational::zero()
+    );
+    assert!(parse_english_number_words(&"gross ".repeat(100)).is_err());
+    let huge_pow = BigUint::from_u64(12).pow_u32(15).unwrap();
+    let huge_words = format_dozenal_words(
+        &Rational::new(false, &huge_pow, &BigUint::one()).unwrap(),
+        LexicalStyle::Colloquial,
+        NumberForm::Cardinal,
+        4,
+    );
+    assert_ne!(huge_words, "one");
+
+    // 7. Carpentry mixed fractions and negative roundtrip.
+    let mixed = feet_inches_to_dozenal(5, "10 1/2", &opts).unwrap();
+    assert_eq!(mixed.dozenal_feet, "5;ᘔ6");
+    let neg_fi = feet_inches_to_dozenal(-2, "6", &opts).unwrap();
+    assert_eq!(neg_fi.dozenal_feet, "-2;6");
+    let neg_sub = dozenal_feet_to_feet_inches("-0;6", &opts).unwrap();
+    assert_eq!(neg_sub.feet, 0);
+    assert_eq!(neg_sub.inches_decimal, "-6");
+    assert_eq!(
+        feet_inches_to_dozenal(neg_sub.feet, &neg_sub.inches_decimal, &opts)
+            .unwrap()
+            .dozenal_feet,
+        "-0;6"
+    );
+
+    // 8. Unit conversion f64 overflow and tiny values.
+    assert!(convert_unit(1e308, "hr", "s", TgmGravity::Pendlebury, &opts).is_err());
+    let tiny_u = convert_unit(
+        1e-13,
+        "m",
+        "m",
+        TgmGravity::Pendlebury,
+        &FormatOptions {
+            precision: 16,
+            ..FormatOptions::default()
+        },
+    )
+    .unwrap();
+    assert_ne!(tiny_u.dozenal_value, "0");
+
+    // 9. Blob false positives and protected spans.
+    let prose = translate_blob(
+        "The final score was gross profit. Email 123@example.com. Date 12/31/2026. Code ``35`` and v1.2.3-beta.12 and 192.168.1.1:8080.",
+        &BlobOptions::default(),
+    );
+    assert!(
+        prose
+            .translated
+            .contains("The final score was gross profit.")
+    );
+    assert!(prose.translated.contains("123@example.com."));
+    assert!(prose.translated.contains("12/31/2026"));
+    assert!(prose.translated.contains("``35``"));
+    assert!(prose.translated.contains("v1.2.3-beta.12"));
+    assert!(prose.translated.contains("192.168.1.1:8080"));
+    let to_digits = BlobOptions {
+        form_mode: FormMode::ToDigits,
+        ..BlobOptions::default()
+    };
+    assert_eq!(
+        translate_blob("minus two and a hundred", &to_digits).translated,
+        "-2 and 84"
+    );
 }
 
 #[test]

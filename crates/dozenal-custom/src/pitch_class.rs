@@ -58,6 +58,16 @@ impl ReadTool for Tool {
                 "at most 24 pitch tokens may be supplied in one call",
             ));
         }
+        if input.transpose >= 12 {
+            return Err(ToolError::new(
+                "transpose must be in 0..=11; choose a pitch-class interval under 12",
+            ));
+        }
+        if input.invert_index >= 12 {
+            return Err(ToolError::new(
+                "invert_index must be in 0..=11; choose a pitch-class index under 12",
+            ));
+        }
         let analysis = analyze_pitch_classes(
             &input.pitches,
             input.transpose,
@@ -112,6 +122,22 @@ mod tests {
         assert!(
             call(Input {
                 pitches: vec!["H#".to_owned()],
+                ..Tool::sample()
+            })
+            .await
+            .is_err()
+        );
+        assert!(
+            call(Input {
+                transpose: 12,
+                ..Tool::sample()
+            })
+            .await
+            .is_err()
+        );
+        assert!(
+            call(Input {
+                invert_index: 12,
                 ..Tool::sample()
             })
             .await

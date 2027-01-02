@@ -12,6 +12,10 @@ use crate::error::DozenalError;
 /// excessive memory allocation on untrusted input.
 pub const MAX_EXPONENT: u32 = 2_048;
 
+/// Maximum bit length permitted for intermediate and output [`BigUint`] values in
+/// checked arithmetic operations, preventing exponential memory and CPU amplification.
+pub const MAX_BIT_LEN: usize = 8_192;
+
 #[allow(clippy::cast_possible_truncation)]
 const fn lo32(value: u64) -> u32 {
     value as u32
@@ -298,20 +302,54 @@ impl BigUint {
         left
     }
 
+    /// Multiplies two `BigUint` values, failing if the result would exceed [`MAX_BIT_LEN`].
+    pub fn checked_mul(&self, rhs: &Self) -> Result<Self, DozenalError> {
+        if self.is_zero() || rhs.is_zero() {
+            return Ok(Self::zero());
+        }
+        if self.bit_len().saturating_add(rhs.bit_len()) > MAX_BIT_LEN + 1 {
+            return Err(DozenalError::LimitExceeded(
+                "result exceeds maximum bit length",
+            ));
+        }
+        let product = self.mul(rhs);
+        if product.bit_len() > MAX_BIT_LEN {
+            return Err(DozenalError::LimitExceeded(
+                "result exceeds maximum bit length",
+            ));
+        }
+        Ok(product)
+    }
+
     /// Raises `self` to a bounded `u32` power.
     pub fn pow_u32(&self, mut exponent: u32) -> Result<Self, DozenalError> {
         if exponent > MAX_EXPONENT {
             return Err(DozenalError::LimitExceeded("exponent exceeds maximum"));
         }
+        if exponent == 0 {
+            return Ok(Self::one());
+        }
+        if self.is_zero() || self.is_one() {
+            return Ok(self.clone());
+        }
+        let min_bits = self
+            .bit_len()
+            .saturating_sub(1)
+            .saturating_mul(exponent as usize);
+        if min_bits >= MAX_BIT_LEN {
+            return Err(DozenalError::LimitExceeded(
+                "result exceeds maximum bit length",
+            ));
+        }
         let mut base = self.clone();
         let mut acc = Self::one();
         while exponent > 0 {
             if exponent & 1 == 1 {
-                acc = acc.mul(&base);
+                acc = acc.checked_mul(&base)?;
             }
             exponent >>= 1;
             if exponent > 0 {
-                base = base.mul(&base);
+                base = base.checked_mul(&base)?;
             }
         }
         Ok(acc)
@@ -348,11 +386,16 @@ impl BigUint {
         Ok(acc)
     }
 
-    /// Formats the integer in `radix` using a caller-supplied digit encoder.
+    /// Formats the integer in `radix` (`>= 2`) using a caller-supplied digit encoder.
+    ///
+    /// Returns an empty string if `radix < 2`.
     pub fn to_radix_string<F>(&self, radix: u8, mut encode: F) -> String
     where
         F: FnMut(u8) -> char,
     {
+        if radix < 2 {
+            return String::new();
+        }
         if self.is_zero() {
             return encode(0).to_string();
         }
@@ -509,9 +552,9 @@ impl Rational {
 
     /// Adds two exact rationals.
     pub fn add(&self, rhs: &Self) -> Result<Self, DozenalError> {
-        let left_scaled = self.num.mul(&rhs.den);
-        let right_scaled = rhs.num.mul(&self.den);
-        let common_den = self.den.mul(&rhs.den);
+        let left_scaled = self.num.checked_mul(&rhs.den)?;
+        let right_scaled = rhs.num.checked_mul(&self.den)?;
+        let common_den = self.den.checked_mul(&rhs.den)?;
         if self.neg == rhs.neg {
             return Self::new(self.neg, &left_scaled.add(&right_scaled), &common_den);
         }
@@ -539,11 +582,9 @@ impl Rational {
 
     /// Multiplies two exact rationals.
     pub fn mul(&self, rhs: &Self) -> Result<Self, DozenalError> {
-        Self::new(
-            self.neg ^ rhs.neg,
-            &self.num.mul(&rhs.num),
-            &self.den.mul(&rhs.den),
-        )
+        let num = self.num.checked_mul(&rhs.num)?;
+        let den = self.den.checked_mul(&rhs.den)?;
+        Self::new(self.neg ^ rhs.neg, &num, &den)
     }
 
     /// Divides `self` by `rhs`.
@@ -551,17 +592,22 @@ impl Rational {
         if rhs.is_zero() {
             return Err(DozenalError::DivisionByZero);
         }
-        Self::new(
-            self.neg ^ rhs.neg,
-            &self.num.mul(&rhs.den),
-            &self.den.mul(&rhs.num),
-        )
+        let num = self.num.checked_mul(&rhs.den)?;
+        let den = self.den.checked_mul(&rhs.num)?;
+        Self::new(self.neg ^ rhs.neg, &num, &den)
     }
 
     /// Raises `self` to a bounded signed integer exponent.
     pub fn pow_i32(&self, exponent: i32) -> Result<Self, DozenalError> {
         if exponent == 0 {
             return Ok(Self::one());
+        }
+        if self.is_zero() {
+            return if exponent < 0 {
+                Err(DozenalError::DivisionByZero)
+            } else {
+                Ok(Self::zero())
+            };
         }
         let mag = exponent.unsigned_abs();
         if mag > MAX_EXPONENT {
@@ -570,10 +616,19 @@ impl Rational {
         let num_pow = self.num.pow_u32(mag)?;
         let den_pow = self.den.pow_u32(mag)?;
         let neg = self.neg && (mag & 1 == 1);
+        // `self.num` and `self.den` are already coprime, so their powers remain coprime.
         if exponent > 0 {
-            Self::new(neg, &num_pow, &den_pow)
+            Ok(Self {
+                neg,
+                num: num_pow,
+                den: den_pow,
+            })
         } else {
-            Self::new(neg, &den_pow, &num_pow)
+            Ok(Self {
+                neg,
+                num: den_pow,
+                den: num_pow,
+            })
         }
     }
 
@@ -583,13 +638,24 @@ impl Rational {
         if self.is_zero() {
             return 0.0;
         }
-        let num_bits = self.num.bit_len();
-        let den_bits = self.den.bit_len();
-        let shift = num_bits.max(den_bits).saturating_sub(64);
-        let num_scaled = shift_right_to_f64(&self.num, shift);
-        let den_scaled = shift_right_to_f64(&self.den, shift);
-        let value = num_scaled / den_scaled;
-        if self.neg { -value } else { value }
+        let num_shift = self.num.bit_len().saturating_sub(64);
+        let den_shift = self.den.bit_len().saturating_sub(64);
+        let num_scaled = shift_right_to_f64(&self.num, num_shift);
+        let den_scaled = shift_right_to_f64(&self.den, den_shift);
+        let ratio = num_scaled / den_scaled;
+        let exp_diff = i64::try_from(num_shift)
+            .unwrap_or(i64::MAX)
+            .saturating_sub(i64::try_from(den_shift).unwrap_or(i64::MAX));
+        let mag = if exp_diff > 1_100 {
+            f64::INFINITY
+        } else if exp_diff < -1_150 {
+            0.0
+        } else {
+            let exp_i32 = i32::try_from(exp_diff).unwrap_or(0);
+            let half = exp_i32 / 2;
+            (ratio * 2.0_f64.powi(half)) * 2.0_f64.powi(exp_i32 - half)
+        };
+        if self.neg { -mag } else { mag }
     }
 }
 

@@ -39,16 +39,16 @@ blobs.
 
 ## Prerequisites
 
-- A Rust 2024 project with access to this workspace or a path dependency on
-  `crates/dozenal-core`.
+- A Rust 2024 project (Rust 1.95 or later).
 
 ## Step 1 — Add `dozenal-core` to `Cargo.toml`
 
-Add the dependency to your crate manifest:
+Add `dozenal-core` from crates.io (or use a workspace `path` dependency when
+developing inside this repository):
 
 ```toml
 [dependencies]
-dozenal-core = { path = "crates/dozenal-core" }
+dozenal-core = "0.1"
 ```
 
 ## Step 2 — Convert exact numbers and fractions

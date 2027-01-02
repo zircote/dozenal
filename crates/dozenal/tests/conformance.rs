@@ -92,6 +92,11 @@ mod conformance {
         assert!(result["ttlMs"].as_u64().is_some_and(|ttl| ttl > 0));
         assert_eq!(result["cacheScope"], "private");
         for tool in tools {
+            assert!(
+                tool["outputSchema"].is_object(),
+                "missing outputSchema for {}",
+                tool["name"]
+            );
             let hints = &tool["annotations"];
             assert_eq!(hints["readOnlyHint"], json!(true));
             assert_eq!(hints["destructiveHint"], json!(false));
@@ -153,6 +158,23 @@ mod conformance {
                 "dozenal_convert_number",
                 &json!({ "value": "35", "unknown_field": true }),
             ),
+            // Additional unit modes and domain ToolError responses.
+            call_tool(
+                15,
+                "dozenal_convert_units",
+                &json!({ "mode": "unit", "value": 1.0, "from_unit": "in", "to_unit": "pt" }),
+            ),
+            call_tool(
+                16,
+                "dozenal_convert_units",
+                &json!({ "mode": "dozenal-to-feet-inches", "dozenal_feet": "5;ᘔ6" }),
+            ),
+            call_tool(17, "dozenal_calculate", &json!({ "expression": "10 / 0" })),
+            call_tool(
+                18,
+                "dozenal_pitch_class",
+                &json!({ "pitches": ["C", "E", "G"], "transpose": 12 }),
+            ),
         ];
 
         let answers = run_stdio(&batch);
@@ -192,17 +214,53 @@ mod conformance {
         // Missing _meta returns -32602 Invalid params.
         assert_eq!(by_id(&answers, 12)["error"]["code"], -32602);
 
-        // Unknown tool returns JSON-RPC error or tool error.
-        let missing = by_id(&answers, 13);
-        assert!(
-            missing["error"].is_object() || missing["result"]["isError"] == json!(true),
-            "{missing}"
-        );
+        // Unknown tool returns -32602 Invalid params.
+        assert_eq!(by_id(&answers, 13)["error"]["code"], -32602);
 
         // Unknown argument returns isError: true naming the unknown argument.
         let bad_arg = &by_id(&answers, 14)["result"];
         assert_eq!(bad_arg["isError"], json!(true));
         assert!(bad_arg.to_string().contains("unknown_field"), "{bad_arg}");
+
+        // Additional unit modes return expected structured output.
+        assert_eq!(
+            by_id(&answers, 15)["result"]["structuredContent"]["unit_conversion"]["dozenal_value"],
+            "60"
+        );
+        assert_eq!(
+            by_id(&answers, 16)["result"]["structuredContent"]["feet_inches"]["inches_decimal"],
+            "10.5"
+        );
+
+        // Domain errors return isError: true rather than JSON-RPC protocol errors.
+        assert_eq!(by_id(&answers, 17)["result"]["isError"], json!(true));
+        assert_eq!(by_id(&answers, 18)["result"]["isError"], json!(true));
+    }
+
+    #[test]
+    fn stdio_debug_logs_never_leak_tool_arguments() {
+        let sentinel = "SECRET_SENTINEL_42";
+        let mut child = Command::new(env!("CARGO_BIN_EXE_dozenal"))
+            .args(["stdio", "--log-level", "debug"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let req = call_tool(
+            1,
+            "dozenal_translate_text",
+            &json!({ "text": format!("Order 35 items for {sentinel}") }),
+        );
+        writeln!(child.stdin.take().unwrap(), "{req}").unwrap();
+        let output = child.wait_with_output().unwrap();
+        assert_eq!(output.status.code(), Some(0));
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert!(stderr.contains("server_started"), "{stderr}");
+        assert!(
+            !stderr.contains(sentinel),
+            "tool argument leaked into stderr log: {stderr}"
+        );
     }
 
     fn read_event(log: &mut BufReader<ChildStderr>) -> Value {

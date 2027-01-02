@@ -38,7 +38,7 @@ struct Input {
     mode: ConversionMode,
     /// Decimal magnitude for `unit` mode.
     value: Option<f64>,
-    /// Source unit for `unit` mode (`s`, `tim`, `m`, `cm`, `mm`, `in`, `ft`, `yd`, `pt`, `pica`, `grafut`, `L`, `mL`, `volm`, `kg`, `g`, `lb`, `oz`, `maz`, `emomaz`, `J`, `werg`).
+    /// Source unit for `unit` mode (`s`, `min`, `hr`, `tim`, `m`, `cm`, `mm`, `in`, `ft`, `yd`, `pt`, `pica`, `grafut`, `L`, `mL`, `gal`, `volm`, `kg`, `g`, `lb`, `oz`, `maz`, `emomaz`, `J`, `kJ`, `werg`).
     from_unit: Option<String>,
     /// Target unit for `unit` mode.
     to_unit: Option<String>,

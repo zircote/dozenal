@@ -12,6 +12,9 @@ use crate::error::DozenalError;
 /// Maximum length of a repeating fractional cycle detected explicitly before truncating.
 pub const MAX_CYCLE_DIGITS: usize = 128;
 
+/// Maximum fractional precision formatted by [`format_dozenal_rounded`] and [`format_dozenal_result`].
+pub const MAX_PRECISION: usize = 256;
+
 /// Maximum input string length accepted by number parsers.
 pub const MAX_INPUT_LEN: usize = 512;
 
@@ -177,6 +180,12 @@ fn parse_number_in_base(raw: &str, radix: u8) -> Result<Rational, DozenalError> 
     } else {
         trimmed.strip_suffix("₁₀").unwrap_or(trimmed)
     };
+    if cleaned.is_empty() {
+        return Err(DozenalError::InvalidNumber {
+            radix,
+            detail: "missing digits".to_owned(),
+        });
+    }
 
     if let Some((left, right)) = cleaned.split_once('/') {
         let numer = parse_scalar_in_base(left.trim(), radix)?;
@@ -249,10 +258,7 @@ fn parse_signed_exp(raw: &str, radix: u8) -> Result<i32, DozenalError> {
 }
 
 fn parse_mantissa(raw: &str, radix: u8) -> Result<Rational, DozenalError> {
-    let compact: String = raw
-        .chars()
-        .filter(|&ch| ch != '_' && ch != ',' && ch != ' ')
-        .collect();
+    let compact: String = raw.chars().filter(|&ch| ch != '_' && ch != ',').collect();
     let point_idx = if radix == 12 {
         compact.find([';', '.'])
     } else {
@@ -286,17 +292,24 @@ fn parse_mantissa(raw: &str, radix: u8) -> Result<Rational, DozenalError> {
 }
 
 fn parse_fractional_part(frac: &str, radix: u8) -> Result<Rational, DozenalError> {
-    let (non_rep, rep) = if let Some(open) = frac.find('(') {
+    let (non_rep, rep, has_parens) = if let Some(open) = frac.find('(') {
         let Some(close) = frac.strip_suffix(')') else {
             return Err(DozenalError::InvalidNumber {
                 radix,
                 detail: "unclosed repeating cycle '('".to_owned(),
             });
         };
-        (&close[..open], &close[open + 1..])
+        (&close[..open], &close[open + 1..], true)
     } else {
-        (frac, "")
+        (frac, "", false)
     };
+
+    if has_parens && rep.is_empty() {
+        return Err(DozenalError::InvalidNumber {
+            radix,
+            detail: "empty repeating cycle '()'".to_owned(),
+        });
+    }
 
     let base = BigUint::from_u64(u64::from(radix));
     let non_rep_len = u32::try_from(non_rep.chars().count())
@@ -402,7 +415,7 @@ where
     let mut seen: HashMap<BigUint, usize> = HashMap::new();
     let mut digits = Vec::new();
 
-    while !rem.is_zero() && digits.len() < MAX_CYCLE_DIGITS {
+    while !rem.is_zero() {
         if let Some(&start) = seen.get(&rem) {
             let pre: String = digits[..start].iter().copied().collect();
             let cyc: String = digits[start..].iter().copied().collect();
@@ -417,6 +430,9 @@ where
                     period_length,
                 }),
             );
+        }
+        if digits.len() >= MAX_CYCLE_DIGITS {
+            break;
         }
         seen.insert(rem.clone(), digits.len());
         rem.mul_u32_assign(u32::from(radix));
@@ -445,7 +461,7 @@ fn format_rounded_fraction<F>(
 where
     F: FnMut(u8) -> char,
 {
-    let precision = options.precision;
+    let precision = options.precision.min(MAX_PRECISION);
     let Ok((mut int_part, mut rem)) = rational.numer().div_rem(rational.denom()) else {
         return "0".to_owned();
     };

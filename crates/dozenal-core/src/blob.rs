@@ -148,10 +148,16 @@ pub fn translate_blob(text: &str, options: &BlobOptions) -> BlobTranslation {
     let mut out = String::with_capacity(text.len());
     let mut spans = Vec::new();
     let mut cursor = 0_usize;
+    let mut prot_idx = 0_usize;
     let bytes = text.as_bytes();
 
     while cursor < text.len() {
-        if let Some(end) = protected_end_at(&protected, cursor) {
+        while prot_idx < protected.len() && protected[prot_idx].1 <= cursor {
+            prot_idx += 1;
+        }
+        if let Some(&(start, end)) = protected.get(prot_idx)
+            && start == cursor
+        {
             let original = &text[cursor..end];
             out.push_str(original);
             spans.push(TranslatedSpan {
@@ -165,10 +171,13 @@ pub fn translate_blob(text: &str, options: &BlobOptions) -> BlobTranslation {
                 skipped: true,
             });
             cursor = end;
+            prot_idx += 1;
             continue;
         }
 
-        let boundary = next_protected_start(&protected, cursor).unwrap_or(text.len());
+        let boundary = protected
+            .get(prot_idx)
+            .map_or(text.len(), |&(start, _)| start);
         let ch = text[cursor..].chars().next().unwrap_or('\0');
 
         if ch.is_ascii_digit()
@@ -239,20 +248,6 @@ fn find_protected_ranges(text: &str) -> Vec<(usize, usize)> {
     ranges
 }
 
-fn protected_end_at(ranges: &[(usize, usize)], pos: usize) -> Option<usize> {
-    ranges
-        .iter()
-        .find(|&&(start, _)| start == pos)
-        .map(|&(_, end)| end)
-}
-
-fn next_protected_start(ranges: &[(usize, usize)], pos: usize) -> Option<usize> {
-    ranges
-        .iter()
-        .find(|&&(start, _)| start > pos)
-        .map(|&(start, _)| start)
-}
-
 fn match_code_span(text: &str, pos: usize) -> Option<usize> {
     let rest = &text[pos..];
     if let Some(after_fence) = rest.strip_prefix("```") {
@@ -261,11 +256,13 @@ fn match_code_span(text: &str, pos: usize) -> Option<usize> {
             .map_or(text.len(), |idx| pos + 3 + idx + 3);
         return Some(end);
     }
-    if let Some(after_tick) = rest.strip_prefix('`') {
-        let idx = after_tick.find('`')?;
-        return Some(pos + 1 + idx + 1);
+    let ticks = rest.bytes().take_while(|&byte| byte == b'`').count();
+    if ticks == 0 {
+        return None;
     }
-    None
+    let delimiter = &rest[..ticks];
+    let idx = rest[ticks..].find(delimiter)?;
+    Some(pos + ticks + idx + ticks)
 }
 
 fn match_url(text: &str, pos: usize) -> Option<usize> {
@@ -283,20 +280,36 @@ fn match_url(text: &str, pos: usize) -> Option<usize> {
     Some(end)
 }
 
+const fn is_email_start(bytes: &[u8], pos: usize) -> bool {
+    if pos >= bytes.len() || !bytes[pos].is_ascii_alphanumeric() {
+        return false;
+    }
+    if pos == 0 {
+        return true;
+    }
+    let prev = bytes[pos - 1];
+    prev.is_ascii_whitespace() || matches!(prev, b'(' | b'[' | b'<' | b'"' | b'\'' | b',' | b';')
+}
+
 fn match_email(text: &str, pos: usize) -> Option<usize> {
-    if !is_word_start(text.as_bytes(), pos) {
+    let bytes = text.as_bytes();
+    if !is_email_start(bytes, pos) {
         return None;
     }
     let rest = &text[pos..];
     let len = rest
         .find(|ch: char| ch.is_whitespace() || matches!(ch, ')' | ']' | '>' | ',' | ';'))
         .unwrap_or(rest.len());
-    let token = &rest[..len];
+    let mut end = pos + len;
+    while end > pos && matches!(bytes[end - 1], b'.' | b':' | b'!' | b'?') {
+        end -= 1;
+    }
+    let token = &text[pos..end];
     let (local, domain) = token.split_once('@')?;
     if local.is_empty() || !domain.contains('.') || domain.ends_with('.') {
         return None;
     }
-    Some(pos + len)
+    Some(end)
 }
 
 fn match_hex_color(text: &str, pos: usize) -> Option<usize> {
@@ -329,10 +342,24 @@ fn match_semver_or_ipv4(text: &str, pos: usize) -> Option<usize> {
     let candidate = &body[..len];
     let parts: Vec<&str> = candidate.split('.').collect();
     let all_digits = parts.iter().all(|part| !part.is_empty());
-    if all_digits && (parts.len() == 3 || parts.len() == 4) {
-        return Some(pos + usize::from(has_v) + len);
+    if !all_digits || !(parts.len() == 3 || parts.len() == 4) {
+        return None;
     }
-    None
+    let mut end = pos + usize::from(has_v) + len;
+    let tail = &text[end..];
+    if parts.len() == 3 && (tail.starts_with('-') || tail.starts_with('+')) {
+        let extra = tail
+            .bytes()
+            .take_while(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'+' | b'.'))
+            .count();
+        end += extra;
+    } else if parts.len() == 4 && (tail.starts_with(':') || tail.starts_with('/')) {
+        let extra = tail[1..].bytes().take_while(u8::is_ascii_digit).count();
+        if extra > 0 {
+            end += 1 + extra;
+        }
+    }
+    Some(end)
 }
 
 fn try_consume_digit_span(
@@ -347,13 +374,31 @@ fn try_consume_digit_span(
         return None;
     }
 
-    // Check vulgar fraction `a/b` when both sides are integers without decimals.
+    // Check vulgar fraction `a/b` when both sides are integers without decimals,
+    // excluding date-like triples `MM/DD/YYYY`.
     let core = &slice[..end];
     if !core.contains('.')
         && slice[end..].starts_with('/')
         && let Some(den_len) = scan_digits_only(&slice[end + 1..])
     {
         let frac_end = end + 1 + den_len;
+        if slice[frac_end..].starts_with('/') {
+            let year_len = scan_digits_only(&slice[frac_end + 1..]).unwrap_or(0);
+            if year_len > 0 {
+                let date_end = start + frac_end + 1 + year_len;
+                let original = &text[start..date_end];
+                return Some(TranslatedSpan {
+                    start,
+                    end: date_end,
+                    original: original.to_owned(),
+                    converted: original.to_owned(),
+                    decimal_value: String::new(),
+                    kind: SpanKind::Protected,
+                    exact: true,
+                    skipped: true,
+                });
+            }
+        }
         if ends_cleanly(slice, frac_end) {
             return build_digit_span(
                 text,
@@ -414,16 +459,13 @@ fn scan_digits_only(slice: &str) -> Option<usize> {
     (len > 0).then_some(len)
 }
 
-fn match_ordinal_suffix(tail: &str) -> Option<usize> {
-    if tail.len() < 2 {
+const fn match_ordinal_suffix(tail: &str) -> Option<usize> {
+    let bytes = tail.as_bytes();
+    if bytes.len() < 2 || !bytes[0].is_ascii_alphabetic() || !bytes[1].is_ascii_alphabetic() {
         return None;
     }
-    let suffix = &tail[..2];
-    if matches!(
-        suffix.to_ascii_lowercase().as_str(),
-        "st" | "nd" | "rd" | "th"
-    ) && ends_cleanly(tail, 2)
-    {
+    let pair = [bytes[0].to_ascii_lowercase(), bytes[1].to_ascii_lowercase()];
+    if matches!(&pair, b"st" | b"nd" | b"rd" | b"th") && ends_cleanly(tail, 2) {
         Some(2)
     } else {
         None
@@ -447,8 +489,9 @@ fn build_digit_span(
 ) -> Option<TranslatedSpan> {
     let original = &text[start..end];
     let rational = parse_decimal(original).ok()?;
-    let exact = terminates_in_base12(&rational);
     let converted = render_rational_for_blob(&rational, NumberForm::Cardinal, false, options);
+    let exact =
+        terminates_in_base12(&rational) || (options.exact_repetend && !converted.ends_with("..."));
     Some(TranslatedSpan {
         start,
         end,
@@ -456,7 +499,7 @@ fn build_digit_span(
         converted,
         decimal_value: original.to_owned(),
         kind,
-        exact: exact || options.exact_repetend,
+        exact,
         skipped: false,
     })
 }
@@ -531,7 +574,9 @@ fn build_percentage_span(
             } else {
                 format_dozenal_rounded(&base_val, &options.format)
             };
-            (format!("{digits}%"), terminates_in_base12(&base_val))
+            let exact = terminates_in_base12(&base_val)
+                || (options.exact_repetend && !digits.ends_with("..."));
+            (format!("{digits}%"), exact)
         },
         PercentageMode::Perbiqua => {
             // `p%` = `p / 100`, in perbiqua (parts per 144) = `p * 144 / 100`.
@@ -541,10 +586,9 @@ fn build_percentage_span(
             } else {
                 format_dozenal_rounded(&scaled, &options.format)
             };
-            (
-                format!("{digits} perbiqua"),
-                terminates_in_base12(&scaled) || options.exact_repetend,
-            )
+            let exact = terminates_in_base12(&scaled)
+                || (options.exact_repetend && !digits.ends_with("..."));
+            (format!("{digits} perbiqua"), exact)
         },
     };
     Some(TranslatedSpan {
@@ -593,16 +637,18 @@ fn try_consume_word_span(
             NumberForm::Cardinal => SpanKind::WordCardinal,
             NumberForm::Ordinal => SpanKind::WordOrdinal,
         };
+        let sign = if parsed.value.is_negative() { "-" } else { "" };
         let decimal_value = if parsed.value.is_integer() {
-            let sign = if parsed.value.is_negative() { "-" } else { "" };
             format!("{sign}{}", parsed.value.numer().to_decimal_string())
         } else {
             format!(
-                "{}/{}",
+                "{sign}{}/{}",
                 parsed.value.numer().to_decimal_string(),
                 parsed.value.denom().to_decimal_string()
             )
         };
+        let exact = terminates_in_base12(&parsed.value)
+            || (options.exact_repetend && !converted.ends_with("..."));
         return Some(TranslatedSpan {
             start,
             end,
@@ -610,7 +656,7 @@ fn try_consume_word_span(
             converted,
             decimal_value,
             kind,
-            exact: terminates_in_base12(&parsed.value) || options.exact_repetend,
+            exact,
             skipped: false,
         });
     }
@@ -636,12 +682,15 @@ fn collect_word_candidates(slice: &str) -> Vec<WordToken> {
             break;
         }
         let lower = slice[word_start..pos].to_ascii_lowercase();
-        let is_connector = matches!(lower.as_str(), "and" | "point" | "a" | "an" | "minus");
-        if !(is_number_word_token(&lower) || (!out.is_empty() && is_connector)) {
-            break;
-        }
-        // Only start with `a`/`an` when followed by a multiplier (`a dozen`, `a hundred`).
-        if out.is_empty() && matches!(lower.as_str(), "a" | "an") {
+        let is_leading_sign = out.is_empty() && matches!(lower.as_str(), "minus" | "negative");
+        let is_leading_article = out.is_empty() && matches!(lower.as_str(), "a" | "an");
+        let is_mid_connector =
+            !out.is_empty() && matches!(lower.as_str(), "and" | "point" | "a" | "an");
+        if !(is_number_word_token(&lower)
+            || is_leading_sign
+            || is_leading_article
+            || is_mid_connector)
+        {
             break;
         }
         out.push(WordToken { end: pos, lower });
@@ -657,6 +706,12 @@ fn collect_word_candidates(slice: &str) -> Vec<WordToken> {
 }
 
 fn should_skip_ambiguous_word(text: &str, start: usize, candidate: &[WordToken]) -> bool {
+    if candidate.len() == 2
+        && matches!(candidate[0].lower.as_str(), "a" | "an")
+        && candidate[1].lower == "second"
+    {
+        return true;
+    }
     if candidate.len() != 1 {
         return false;
     }
@@ -673,8 +728,9 @@ fn should_skip_ambiguous_word(text: &str, start: usize, candidate: &[WordToken])
             return true;
         }
     }
-    // Skip standalone "one" (identical in base-10/12 and frequently pronominal).
-    word == "one"
+    // Skip standalone "one" (identical in base-10/12 and frequently pronominal),
+    // and standalone "score"/"gross" which are common non-numeric English nouns/adjectives.
+    matches!(word, "one" | "score" | "gross")
 }
 
 fn render_rational_for_blob(

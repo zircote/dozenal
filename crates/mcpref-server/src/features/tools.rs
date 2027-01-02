@@ -21,13 +21,7 @@ use crate::{App, Feature, StartError, Transport};
 pub struct Tools;
 
 #[derive(Args)]
-struct ToolOptions {
-    /// Turn on the tools that change something. Needs `--audit-file`.
-    #[arg(long)]
-    allow_writes: bool,
-    /// Add a record of every change to this file. It can hold names of clients.
-    #[arg(long, value_name = "PATH", requires = "allow_writes")]
-    audit_file: Option<PathBuf>,
+struct ReadToolOptions {
     /// The longest result or error of a tool that only reads, and the longest error when a call is
     /// refused, in characters. At least 1.
     #[arg(
@@ -47,14 +41,37 @@ struct ToolOptions {
     max_calls: usize,
 }
 
+#[derive(Args)]
+struct WriteToolOptions {
+    /// Turn on the tools that change something. Needs `--audit-file`.
+    #[arg(long)]
+    allow_writes: bool,
+    /// Add a record of every change to this file. It can hold names of clients.
+    #[arg(long, value_name = "PATH", requires = "allow_writes")]
+    audit_file: Option<PathBuf>,
+}
+
+fn has_write_tools(app: &App) -> bool {
+    registry(app).samples().any(|(_, writes, _)| writes)
+}
+
 impl Feature for Tools {
-    fn options(&self, _: &App, command: Command) -> Command {
-        ToolOptions::augment_args(command)
+    fn options(&self, app: &App, command: Command) -> Command {
+        let command = ReadToolOptions::augment_args(command);
+        if has_write_tools(app) {
+            WriteToolOptions::augment_args(command)
+        } else {
+            command
+        }
     }
 
     fn check(&self, options: &ArgMatches, transport: &dyn Transport) -> Result<(), StartError> {
-        let options = ToolOptions::from_arg_matches(options).map_err(StartError::parts)?;
-        let path = options.audit_file.filter(|_| transport.owns_output());
+        let audit_file = options
+            .try_get_one::<PathBuf>("audit_file")
+            .ok()
+            .flatten()
+            .cloned();
+        let path = audit_file.filter(|_| transport.owns_output());
         let path = path.filter(|path| is_between_messages(Place::Path(path)));
         path.map_or(Ok(()), |path| Err(StartError::OnOutput { path }))
     }
@@ -68,26 +85,35 @@ impl Feature for Tools {
         let logs = LogOptions::from_arg_matches(options).map_err(StartError::parts)?;
         let mut offered = Registry::new();
         built_in(app, &mut offered);
-        let options = ToolOptions::from_arg_matches(options).map_err(StartError::parts)?;
-        let audit = match (options.allow_writes, &options.audit_file) {
-            (false, _) => None,
-            (true, None) => return Err(StartError::NoAuditFile),
-            (true, Some(path)) => {
-                let file = append(path, private())?;
-                // The log may be read by more people, and may be deleted sooner.
-                let log = logs.log_file.as_deref().map_or(Place::Error, Place::Path);
-                if logs.log_level != LevelFilter::OFF && is_same(log, Place::Path(path)) {
-                    return Err(StartError::SameFile { path: path.clone() });
-                }
-                Some(AuditLog::new(file, Timestamp::now))
-            },
+        let read_options = ReadToolOptions::from_arg_matches(options).map_err(StartError::parts)?;
+        let audit = if offered.samples().any(|(_, writes, _)| writes) {
+            open_audit(&logs, options)?
+        } else {
+            None
         };
         let limits = Limits {
-            characters: options.max_result_characters,
-            calls: options.max_calls,
+            characters: read_options.max_result_characters,
+            calls: read_options.max_calls,
         };
         let tools = offered.offer(limits, audit).map_err(StartError::parts)?;
         Ok(builder.tools(Arc::new(tools)))
+    }
+}
+
+fn open_audit(logs: &LogOptions, options: &ArgMatches) -> Result<Option<AuditLog>, StartError> {
+    let write_options = WriteToolOptions::from_arg_matches(options).map_err(StartError::parts)?;
+    match (write_options.allow_writes, &write_options.audit_file) {
+        (false, _) => Ok(None),
+        (true, None) => Err(StartError::NoAuditFile),
+        (true, Some(path)) => {
+            let file = append(path, private())?;
+            // The log may be read by more people, and may be deleted sooner.
+            let log = logs.log_file.as_deref().map_or(Place::Error, Place::Path);
+            if logs.log_level != LevelFilter::OFF && is_same(log, Place::Path(path)) {
+                return Err(StartError::SameFile { path: path.clone() });
+            }
+            Ok(Some(AuditLog::new(file, Timestamp::now)))
+        },
     }
 }
 
