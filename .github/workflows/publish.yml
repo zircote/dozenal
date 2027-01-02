@@ -1,0 +1,272 @@
+---
+name: Publish to crates.io
+
+# crates.io Trusted Publishing (OIDC) — no long-lived registry token —
+# followed by SLSA provenance attestation of the exact .crate bytes served by
+# crates.io and fail-closed verification.
+#
+# Only a tag push (`v*.*.*`) publishes. `workflow_dispatch` is always a dry-run
+# rehearsal (tests, cargo-deny, cargo package --list, cargo publish --dry-run).
+# See docs/runbooks/release.md for first-time crate bootstrap instructions.
+
+"on":
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  guard:
+    name: Publish Gate
+    runs-on: ubuntu-latest
+    outputs:
+      publishable: ${{ steps.gate.outputs.publishable }}
+      publishable-names: ${{ steps.gate.outputs.publishable-names }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # stable
+        with:
+          toolchain: stable
+
+      - name: Check that every publishable crate can be published
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            .github/scripts/check-publishable.sh
+          else
+            .github/scripts/check-publishable.sh --report
+          fi
+
+      - name: Read publishable crates from cargo metadata
+        id: gate
+        run: |
+          set -euo pipefail
+          META=$(cargo metadata --no-deps --locked --format-version 1)
+          NAMES=$(jq -c '[.packages[] | select(.publish != []) | .name]' <<< "$META")
+          PUBLISHABLE=$(jq -r 'length > 0' <<< "$NAMES")
+          echo "publishable=${PUBLISHABLE}" >> "$GITHUB_OUTPUT"
+          echo "publishable-names=${NAMES}" >> "$GITHUB_OUTPUT"
+          echo "publishable: ${PUBLISHABLE} (${NAMES})"
+
+  publish:
+    name: Publish to crates.io
+    needs: [guard]
+    if: needs.guard.outputs.publishable == 'true'
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      # OIDC for crates.io Trusted Publishing and .crate attestation signing.
+      id-token: write
+      # SLSA provenance attestation for each published .crate.
+      attestations: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # stable
+        with:
+          toolchain: stable
+
+      - name: Install cargo-deny
+        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
+        with:
+          tool: cargo-deny@0.22.1
+          fallback: none
+
+      - name: Assert tag version matches Cargo.toml and CHANGELOG.md
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -euo pipefail
+          TAG_VERSION="${GITHUB_REF#refs/tags/v}"
+          CARGO_VERSION="$(scripts/manifest-version.sh)"
+          if [ "$TAG_VERSION" != "$CARGO_VERSION" ]; then
+            echo "::error::tag v${TAG_VERSION} does not match Cargo.toml version ${CARGO_VERSION}"
+            exit 1
+          fi
+          scripts/release-notes.sh "$TAG_VERSION" >/dev/null
+
+      - name: List package contents
+        env:
+          NAMES: ${{ needs.guard.outputs.publishable-names }}
+        run: |
+          set -euo pipefail
+          for name in $(jq -r '.[]' <<< "$NAMES"); do
+            echo "=== ${name} ==="
+            cargo package -p "$name" --list --allow-dirty
+          done
+
+      - name: Run pre-publish checks
+        run: |
+          set -euo pipefail
+          cargo test --workspace --all-features --locked
+          cargo deny check
+
+      - name: Dry run publish
+        env:
+          NAMES: ${{ needs.guard.outputs.publishable-names }}
+        run: |
+          set -euo pipefail
+          ARGS=()
+          for name in $(jq -r '.[]' <<< "$NAMES"); do
+            ARGS+=(-p "$name")
+          done
+          cargo publish "${ARGS[@]}" --dry-run --allow-dirty
+
+      - name: Authenticate with crates.io
+        id: auth
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.4
+
+      - name: Resolve unpublished members
+        id: unpublished
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        env:
+          NAMES: ${{ needs.guard.outputs.publishable-names }}
+        run: |
+          set -euo pipefail
+          META=$(cargo metadata --no-deps --locked --format-version 1)
+          ARGS=""
+          ANY=false
+          for name in $(jq -r '.[]' <<< "$NAMES"); do
+            VERSION=$(jq -r --arg n "$name" '.packages[] | select(.name == $n) | .version' <<< "$META")
+            if curl -fsS -A "${name}-publish-check" "https://crates.io/api/v1/crates/${name}/${VERSION}" >/dev/null 2>&1; then
+              echo "::notice::${name}@${VERSION} already on crates.io — skipping"
+            else
+              ARGS="${ARGS} -p ${name}"
+              ANY=true
+            fi
+          done
+          echo "args=${ARGS}" >> "$GITHUB_OUTPUT"
+          echo "any=${ANY}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish unpublished crates to crates.io
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && steps.unpublished.outputs.any == 'true'
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+          UNPUBLISHED_ARGS: ${{ steps.unpublished.outputs.args }}
+        run: |
+          set -euo pipefail
+          read -r -a PUBLISH_ARGS <<< "$UNPUBLISHED_ARGS"
+          for attempt in 1 2 3 4 5; do
+            if cargo publish --token "$CARGO_REGISTRY_TOKEN" "${PUBLISH_ARGS[@]}"; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 5 ]; then
+              echo "publish attempt ${attempt} did not finish; waiting for registry propagation"
+              sleep 60
+            fi
+          done
+          echo "::error::publish plan failed after 5 attempts"
+          exit 1
+
+      - name: Package published crates for byte comparison
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        env:
+          NAMES: ${{ needs.guard.outputs.publishable-names }}
+        run: |
+          set -euo pipefail
+          remaining=$(jq -r '.[]' <<< "$NAMES")
+          for pass in 1 2 3 4 5 6; do
+            next_remaining=""
+            while IFS= read -r name; do
+              [ -z "$name" ] && continue
+              if cargo package -p "$name" --allow-dirty; then
+                echo "packaged ${name}"
+              else
+                echo "not yet packageable: ${name} (pass ${pass})"
+                next_remaining="${next_remaining}${name}"$'\n'
+              fi
+            done <<< "$remaining"
+            remaining="$next_remaining"
+            if [ -z "$(tr -d '[:space:]' <<< "$remaining")" ]; then
+              break
+            fi
+            sleep 10
+          done
+          if [ -n "$(tr -d '[:space:]' <<< "$remaining")" ]; then
+            echo "::error::failed to package after 6 passes: $(tr '\n' ' ' <<< "$remaining")"
+            exit 1
+          fi
+
+      - name: Download published crates from registry and verify byte equality
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        env:
+          NAMES: ${{ needs.guard.outputs.publishable-names }}
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF#refs/tags/v}"
+          mkdir -p crates-out
+          for name in $(jq -r '.[]' <<< "$NAMES"); do
+            CRATE="${name}-${VERSION}.crate"
+            URL="https://static.crates.io/crates/${name}/${CRATE}"
+            downloaded=0
+            for attempt in 1 2 3 4 5 6; do
+              if curl -fsSL -A "${name}-release-check" -o "crates-out/${CRATE}" "$URL"; then
+                downloaded=1
+                break
+              fi
+              echo "crate not yet on CDN (attempt ${attempt}); retrying"
+              sleep 10
+            done
+            if [ "$downloaded" -ne 1 ] || [ ! -s "crates-out/${CRATE}" ]; then
+              echo "::error::failed to download ${URL} after 6 attempts"
+              exit 1
+            fi
+            LOCAL="target/package/${CRATE}"
+            sha_remote=$(sha256sum "crates-out/${CRATE}" | cut -d' ' -f1)
+            sha_local=$(sha256sum "$LOCAL" | cut -d' ' -f1)
+            if [ "$sha_remote" != "$sha_local" ]; then
+              echo "::error::registry crate bytes differ from local package for ${name}"
+              exit 1
+            fi
+          done
+
+      - name: Attest crate provenance
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.1.0
+        with:
+          subject-path: crates-out/*
+
+      - name: Verify crate provenance
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          count=0
+          for crate in crates-out/*.crate; do
+            verified=0
+            for attempt in 1 2 3 4 5 6; do
+              if gh attestation verify "$crate" \
+                --repo "$GITHUB_REPOSITORY" \
+                --signer-workflow "${GITHUB_REPOSITORY}/.github/workflows/publish.yml" \
+                --source-ref "$GITHUB_REF" \
+                --source-digest "$GITHUB_SHA" \
+                --predicate-type https://slsa.dev/provenance/v1; then
+                verified=1
+                break
+              fi
+              echo "attestation not yet verified (attempt ${attempt}); retrying"
+              sleep 10
+            done
+            if [ "$verified" -ne 1 ]; then
+              echo "::error::no valid provenance attestation for ${crate}"
+              exit 1
+            fi
+            count=$((count + 1))
+          done
+          echo "verified provenance for ${count} crate(s)"

@@ -1,0 +1,138 @@
+---
+name: Docker Release
+
+# Builds the minimal scratch container image for `dozenal`.
+# - On tag push (`v*.*.*`): builds and pushes multi-arch (`linux/amd64,linux/arm64`)
+#   to GHCR, signs and attests via the central SLSA Build L3 signer workflow
+#   (provenance + Cosign keyless signature + CycloneDX SBOM + Grype scan),
+#   verifies all attestations fail-closed, runs Trivy container scan, and attests
+#   the `container-scan/v1` verdict bound to the image digest.
+# - On `workflow_dispatch`: rehearses a `linux/amd64` build without pushing.
+
+"on":
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: "Comma-separated buildx platform list"
+        type: string
+        default: linux/amd64
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref_type == 'tag' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  build:
+    name: Build Container Image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # push to ghcr.io on tag
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v3.4.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v3.9.0
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.0.0
+        with:
+          images: ${{ env.REGISTRY }}/${{ github.repository }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+            type=sha
+
+      - name: Build and push image
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v6.10.0
+        with:
+          context: .
+          platforms: ${{ github.ref_type == 'tag' && 'linux/amd64,linux/arm64' || inputs.platforms || 'linux/amd64' }}
+          push: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=docker-dozenal
+          cache-to: type=gha,mode=max,scope=docker-dozenal
+
+  sign:
+    name: Sign and Attest Image
+    needs: [build]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    permissions:
+      id-token: write
+      attestations: write
+      packages: write
+      contents: read
+    uses: modeled-information-format/.github/.github/workflows/sign-and-attest.yml@29d86ac8ebdbc47f14619a7ac7781612322308be # main, 2027-01-01
+    with:
+      image-name: ghcr.io/${{ github.repository }}
+      image-digest: ${{ needs.build.outputs.digest }}
+
+  verify:
+    name: Verify Image Attestations
+    needs: [build, sign]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    permissions:
+      id-token: write
+      attestations: read
+      packages: read
+      contents: read
+    uses: modeled-information-format/.github/.github/workflows/verify-attestation.yml@29d86ac8ebdbc47f14619a7ac7781612322308be # main, 2027-01-01
+    with:
+      image-ref: ghcr.io/${{ github.repository }}@${{ needs.build.outputs.digest }}
+      attestation-repo: ${{ github.repository }}
+
+  gate-image:
+    name: Gate - Trivy (image)
+    needs: [build]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+      packages: read
+    uses: modeled-information-format/.github/.github/workflows/reusable-trivy.yml@29d86ac8ebdbc47f14619a7ac7781612322308be # main, 2027-01-01
+    with:
+      image-ref: ghcr.io/${{ github.repository }}@${{ needs.build.outputs.digest }}
+      scan-iac: false
+
+  attest-container-scan:
+    name: Attest - Container scan
+    needs: [build, gate-image]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    permissions:
+      id-token: write
+      attestations: write
+      contents: read
+    uses: modeled-information-format/.github/.github/workflows/reusable-attest-scan.yml@29d86ac8ebdbc47f14619a7ac7781612322308be # main, 2027-01-01
+    with:
+      subject-name: ghcr.io/${{ github.repository }}
+      subject-digest: ${{ needs.build.outputs.digest }}
+      predicate-type: https://modeled-information-format.github.io/attestations/container-scan/v1
+      predicate-artifact: ${{ needs.gate-image.outputs.image-sarif-artifact }}
+      predicate-filename: ${{ needs.gate-image.outputs.image-sarif-filename }}

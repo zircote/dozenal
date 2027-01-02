@@ -27,6 +27,10 @@ description: Where to find each page about dozenal.
 - [`dozenal-core` crate and MCP tool reference](reference/dozenal-api-and-tools.md): dialects, lexical styles, options, units, CLI flags, and all five MCP tool schemas
 - [Errors](reference/errors.md): RFC 9457 startup and transport error types emitted by `dozenal`
 
+## Runbooks
+
+- [Release dozenal](runbooks/release.md): prepare, rehearse, tag, publish, and verify an attested release
+
 ## Decisions
 
 | Record | Status | Summary |
