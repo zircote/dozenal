@@ -26,7 +26,14 @@ gate:
 # `gate`, and the checks that take longest
 release: gate
     just features
+    just conformance
     just container
+
+# End-to-end MCP 2026-07-28 conformance suite (Rust stdio/http + official @modelcontextprotocol/conformance)
+conformance:
+    cargo build -p dozenal --locked
+    cargo test -p dozenal --test conformance --all-features --locked
+    node scripts/conformance.mjs --bin target/debug/dozenal
 
 # Build and test with no feature, each one, and all of them. `--ends` takes only the first and the last
 features *OPTIONS:

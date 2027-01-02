@@ -72,6 +72,7 @@ See the [dozenal-core crate and MCP tool reference](docs/reference/dozenal-api-a
 ```bash
 just check                # the format, the lints, and the tests
 just gate                 # check, then coverage and the checks that take minutes
+just conformance          # MCP 2026-07-28 conformance suite (stdio + HTTP + official runner)
 just release              # gate, then the checks that take longest
 just new feature NAME     # add an extension
 just                      # list every command

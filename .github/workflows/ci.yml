@@ -51,6 +51,20 @@ jobs:
           echo "$RUNNER_TEMP/actionlint" >>"$GITHUB_PATH"
       - run: just gate
 
+  conformance:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # stable
+        with:
+          toolchain: stable
+      - run: cargo build -p dozenal --locked
+      - run: cargo test -p dozenal --test conformance --all-features --locked
+      - run: node scripts/conformance.mjs --bin target/debug/dozenal
+
   pins:
     if: ${{ !github.event.repository.private }}
     uses: modeled-information-format/.github/.github/workflows/pin-check.yml@29d86ac8ebdbc47f14619a7ac7781612322308be # main, 2026-12-28
