@@ -313,7 +313,7 @@ checksum = "117240f60069e65410b3ae1bb213295bd828f707b5bec6596a1afc8793ce0cbc"
 
 [[package]]
 name = "dozenal"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "dozenal-custom",
  "mcpref-server",
@@ -324,7 +324,7 @@ dependencies = [
 
 [[package]]
 name = "dozenal-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "dozenal-core",
  "serde_json",
@@ -332,7 +332,7 @@ dependencies = [
 
 [[package]]
 name = "dozenal-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "schemars",
  "serde",
@@ -342,7 +342,7 @@ dependencies = [
 
 [[package]]
 name = "dozenal-custom"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "dozenal-core",
  "mcpref-core",
@@ -799,7 +799,7 @@ checksum = "47e1ffaa40ddd1f3ed91f717a33c8c0ee23fff369e3aa8772b9605cc1d22f4c3"
 
 [[package]]
 name = "mcpref-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "jiff",
  "rmcp",
@@ -813,7 +813,7 @@ dependencies = [
 
 [[package]]
 name = "mcpref-http"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "axum",
  "base64",
@@ -830,7 +830,7 @@ dependencies = [
 
 [[package]]
 name = "mcpref-server"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clap",
  "jiff",
@@ -849,7 +849,7 @@ dependencies = [
 
 [[package]]
 name = "mcpref-stdio"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "mcpref-core",
  "rmcp",
@@ -861,7 +861,7 @@ dependencies = [
 
 [[package]]
 name = "mcpref-testkit"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "jiff",
  "mcpref-core",
@@ -875,7 +875,7 @@ dependencies = [
 
 [[package]]
 name = "mcpref-tools"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "jiff",
  "jsonschema",
