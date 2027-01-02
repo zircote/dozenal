@@ -19,15 +19,6 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     esac; \
     rustup target add "$target"; \
     if [ -n "$FEATURES" ]; then set -- --no-default-features --features "$FEATURES"; else set --; fi; \
-    # HTTPS and the signature of a mount need a library in C. Building it takes a C compiler, and the headers
-    # of the C library.
-    if cargo tree --locked --target "$target" --prefix none -p dozenal "$@" | grep -q '^aws-lc-sys '; then \
-        cpu="${target%%-*}"; \
-        apk add --no-cache clang; \
-        apk add --root /headers --arch "$cpu" --initdb --no-cache --no-scripts \
-            --keys-dir /usr/share/apk/keys --repositories-file /etc/apk/repositories musl-dev; \
-        export CC="clang --target=$cpu-alpine-linux-musl --sysroot=/headers"; \
-    fi; \
     cargo build --release --locked --target "$target" -p dozenal "$@"; \
     cp "target/$target/release/dozenal" /server
 

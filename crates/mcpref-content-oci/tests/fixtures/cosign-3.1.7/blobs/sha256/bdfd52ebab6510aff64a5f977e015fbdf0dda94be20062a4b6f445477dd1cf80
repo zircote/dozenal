@@ -1,1 +1,0 @@
-{"critical":{"identity":{"docker-reference":"127.0.0.1:5817/team/pack"},"image":{"docker-manifest-digest":"sha256:ed6c036cded2bfe1173dac3942b2772a4bc2e9c0b55c12d3cc70e24260dbd506"},"type":"cosign container image signature"},"optional":null}

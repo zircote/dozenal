@@ -1,7 +1,6 @@
-// Adds a working sample of a tool, an event, or a feature to this project, with a test.
+// Adds a working sample of a tool or a feature to this project, with a test.
 //
 // usage: node scripts/new.mjs tool NAME
-//        node scripts/new.mjs event NAME
 //        node scripts/new.mjs feature NAME
 // exit:  0 ok, 2 usage, 3 it exists already, 4 a file is not as expected
 import { spawnSync } from 'node:child_process';
@@ -123,105 +122,6 @@ mod tests {
 `);
   insert(list, /_tools::tools! \{\n(?: {4}(?:\/\/.*|\w+,)\n)*/, `    ${snake},\n`, 'the list of tools');
   return `The tool is ${name}. Edit crates/${prefix}-custom/src/${snake}.rs, then run: just check`;
-}
-
-function event(prefix, snake, kit) {
-  if (snake === 'register') throw new Stop(2, "'register' is used by the list of events", 'choose another name');
-  const list = `crates/${prefix}-custom-events/src/lib.rs`;
-  if (!existsSync(list)) throw new Stop(4, 'this project was generated without events', 'generate it again with the feature events');
-  create(`crates/${prefix}-custom-events/src/${snake}.rs`, `
-//! The event \`${snake}\`.
-
-use std::sync::LazyLock;
-
-use ${kit}_core::Caller;
-use ${kit}_events::{Access, Event, Feed, Registry};
-use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
-
-/// Publish here what happens: \`FEED.publish(id, time, Payload { .. })\`. It keeps the latest 1,000.
-pub static FEED: LazyLock<Feed<Happened>> = LazyLock::new(|| Feed::new(Happened, 1_000));
-
-/// Adds the event to the server. To ask another system for its news, start a thread here.
-pub fn register(registry: &mut Registry) {
-    registry.add(&FEED);
-}
-
-/// The type of event.
-pub struct Happened;
-
-/// What a client can choose. The comment of each field tells the client what to put in it.
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct Arguments {
-    /// Only what has this subject. Leave it out for everything.
-    pub subject: Option<String>,
-}
-
-// Clients see the comments below. Keep the payload small: enough to know what happened, and nothing private.
-/// What happened.
-#[derive(Serialize, JsonSchema)]
-pub struct Payload {
-    /// What it is about.
-    pub subject: String,
-}
-
-impl Event for Happened {
-    const NAME: &'static str = "${snake}";
-    const DESCRIPTION: &'static str = "Something happened. Replace this with what the event is, and when \\
-        it happens.";
-    type Arguments = Arguments;
-    type Payload = Payload;
-
-    /// Nobody may hear of the event until you say who may. Ask the other system what this caller may see.
-    /// Trust the name of the caller only if \`caller.is_verified()\` is true.
-    async fn access(&self, _caller: &Caller, _arguments: &Arguments) -> Access {
-        Access::Refused
-    }
-
-    fn matches(&self, arguments: &Arguments, payload: &Payload) -> bool {
-        let wanted = arguments.subject.as_ref();
-        wanted.is_none_or(|subject| *subject == payload.subject)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use ${kit}_events::Timestamp;
-
-    use super::*;
-
-    fn wants(subject: Option<&str>) -> bool {
-        let arguments = Arguments {
-            subject: subject.map(str::to_owned),
-        };
-        let subject = "water".to_owned();
-        Happened.matches(&arguments, &Payload { subject })
-    }
-
-    #[test]
-    fn a_client_hears_only_of_its_subject() {
-        assert!(wants(None) && wants(Some("water")) && !wants(Some("fire")));
-    }
-
-    #[test]
-    fn the_feed_takes_what_happened() {
-        let subject = "water".to_owned();
-        let told = FEED.publish("1", Timestamp::now(), Payload { subject });
-        assert_eq!(told, Ok(()));
-    }
-
-    #[tokio::test]
-    async fn nobody_hears_of_it_until_you_say_who_may() {
-        let arguments = Arguments { subject: None };
-        let caller = Caller::claimed("test");
-        let access = Happened.access(&caller, &arguments).await;
-        assert_eq!(access, Access::Refused);
-    }
-}
-`);
-  insert(list, /_events::events! \{\n(?: {4}(?:\/\/.*|\w+,)\n)*/, `    ${snake},\n`, 'the list of events');
-  return `The event is ${snake}. Edit crates/${prefix}-custom-events/src/${snake}.rs, then run: just check`;
 }
 
 function feature(prefix, snake, kit) {
@@ -381,8 +281,8 @@ function rustfmt(files, input) {
 }
 
 function main([kind, name, ...rest]) {
-  const make = { tool, event, feature }[kind];
-  if (!make || !name || rest.length > 0) throw new Stop(2, 'usage: just new tool NAME, just new event NAME, or just new feature NAME', 'give one kind and one name');
+  const make = { tool, feature }[kind];
+  if (!make || !name || rest.length > 0) throw new Stop(2, 'usage: just new tool NAME or just new feature NAME', 'give one kind and one name');
   const snake = name.replaceAll('-', '_');
   if (!/^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/.test(snake) || snake.length > 40) {
     throw new Stop(2, `'${name}' is not a name that can be used`, 'use at most 40 lower-case letters, digits, and single underscores, and start with a letter');

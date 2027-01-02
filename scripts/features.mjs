@@ -10,7 +10,7 @@ import { join } from 'node:path';
 
 const cargo = (...args) => execFileSync('cargo', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 28 });
 const metadata = JSON.parse(cargo('metadata', '--format-version', '1', '--no-deps'));
-// The program is the crate that `cargo run` starts. The server is the crate of the template that it calls, and
+// The program is the crate that `cargo run` starts. The server is the crate it calls, and
 // that holds the tests of the features.
 const program = metadata.packages.find((p) => metadata.workspace_default_members.includes(p.id) && p.targets.some((t) => t.kind.includes('bin')));
 const binary = program.targets.find((t) => t.kind.includes('bin')).name;
@@ -18,8 +18,7 @@ const own = new Set(metadata.packages.map((p) => p.name));
 const needed = (crate) => crate.dependencies.filter((d) => own.has(d.name) && !d.optional && d.kind === null).map((d) => d.name);
 const server = metadata.packages.find((p) => p.name.endsWith('-server') && needed(program).includes(p.name));
 const always = [...needed(program), ...needed(server)];
-// The crates for the developer's own tools and events may use other crates here, such as the one that asks the user.
-const custom = metadata.packages.filter((p) => /-custom(-events)?$/.test(p.name) && program.dependencies.some((d) => d.name === p.name));
+const custom = metadata.packages.filter((p) => /-custom$/.test(p.name) && program.dependencies.some((d) => d.name === p.name));
 const used = needed;
 const features = Object.keys(program.features).filter((f) => f !== 'default');
 const transports = features.filter((f) => ['stdio', 'http'].includes(f));
@@ -27,10 +26,6 @@ const transports = features.filter((f) => ['stdio', 'http'].includes(f));
 // The methods of each feature that has some. The first one needs no arguments.
 const methods = Object.entries({
   tools: ['tools/list'],
-  resources: ['resources/list'],
-  prompts: ['prompts/list'],
-  skills: ['skills/list'],
-  events: ['events/list', 'events/poll', 'events/stream', 'events/subscribe', 'events/unsubscribe'],
 }).flatMap(([feature, all]) => all.map((method, at) => ({ feature, method, isFirst: at === 0 })));
 
 // Every feature that these turn on, and each crate that they need as `dep:NAME`. A feature of the program
@@ -49,9 +44,6 @@ function needs(names, found = new Set(), crate = program) {
   }
   return found;
 }
-
-// The crates that read archives.
-const ARCHIVES = ['flate2', 'miniz_oxide', 'tar'];
 
 let failed = 0;
 function check(ok, set, what) {
@@ -85,16 +77,11 @@ for (const chosen of [[], ...(ends ? [] : features.map((f) => [f])), features]) 
   check(test.status === 0, set, `tests\n${test.stdout}${test.stderr}`);
 
   const expected = new Set([program.name, ...always, ...[...on].filter((n) => n.startsWith('dep:')).map((n) => n.slice(4))]);
-  // Twice, because the tools may use the events.
-  for (const crate of [...custom, ...custom]) if (expected.has(crate.name)) used(crate).forEach((name) => expected.add(name));
+  for (const crate of custom) if (expected.has(crate.name)) used(crate).forEach((name) => expected.add(name));
   const tree = cargo('tree', ...args, '-e', 'normal', '--prefix', 'none', '--format', '{p}');
   const held = new Set(tree.split('\n').map((line) => line.split(' ')[0]).filter((name) => own.has(name)));
   for (const name of held.difference(expected)) check(false, set, `the program holds ${name}`);
   for (const name of expected.difference(held)) check(false, set, `the program lacks ${name}`);
-  // Only the feature for OCI artifacts may bring code that reads archives. A project without that feature
-  // decides for itself what it holds.
-  const all = new Set(tree.split('\n').map((line) => line.split(' ')[0]));
-  if (features.includes('content-oci') && !on.has('content-oci')) for (const name of ARCHIVES) check(!all.has(name), set, `the program holds ${name}, which reads archives`);
 
   if (test.status !== 0) continue;
   if (chosen.some((name) => transports.includes(name)) && on.has('stdio')) {

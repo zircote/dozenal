@@ -6,7 +6,7 @@ mod errors {
     use std::io;
 
     use mcpref_core::LogError;
-    use mcpref_server::{App, BadFile, NetworkFault, Problem, StartError};
+    use mcpref_server::{App, NetworkFault, Problem, StartError};
 
     const PAGE: &str = include_str!("../../../docs/reference/errors.md");
 
@@ -20,45 +20,9 @@ mod errors {
                 path: "x".into(),
                 source: source(),
             },
-            StartError::Key {
-                path: "x".into(),
-                reason: "no".to_owned(),
-            },
-            StartError::certificates("x".as_ref(), &source()),
-            StartError::Content {
-                folder: "x".into(),
-                files: vec![BadFile {
-                    path: "y".to_owned(),
-                    reason: "no".to_owned(),
-                }],
-            },
-            // only: content-oci
-            StartError::Mounts {
-                faults: vec!["no".to_owned()],
-            },
-            StartError::Artifacts {
-                faults: vec!["no".to_owned()],
-            },
-            StartError::MountContent {
-                files: vec![BadFile {
-                    path: "y".to_owned(),
-                    reason: "no".to_owned(),
-                }],
-            },
-            StartError::Clash {
-                what: "x".to_owned(),
-            },
-            StartError::RuntimeMounts {
-                reason: "no".to_owned(),
-            },
-            // end: content-oci
             StartError::NoAuditFile,
-            StartError::NoStateKey,
             network(NetworkFault::NoAuthorization),
             network(NetworkFault::NoHttps),
-            network(NetworkFault::NoPublicUrl),
-            network(NetworkFault::Traces),
-            network(NetworkFault::OpenMetrics),
             network(NetworkFault::Address),
             StartError::NoTransport,
             identity_error(),
@@ -136,9 +100,8 @@ mod errors {
         }
     }
 
-    /// The options that were there before the mounts get no variable.
     #[test]
-    fn no_option_reads_a_variable_but_those_of_the_mounts_and_their_switches() {
+    fn no_option_reads_an_environment_variable() {
         let command = App::new("com.example", "mcpref", "A sample", "1.0.0").command();
         let options = command
             .get_subcommands()
@@ -147,14 +110,6 @@ mod errors {
             .filter(|option| option.get_env().is_some())
             .map(|option| option.get_id().as_str())
             .collect();
-        // only: content-oci
-        // A program with no transport has no command, and so no option.
-        if cfg!(feature = "content-oci") && command.has_subcommands() {
-            assert!(read.remove("mount") && read.remove("mounts"), "{read:?}");
-            assert!(read.remove("allow_runtime_mounts"), "{read:?}");
-            assert!(read.remove("single_instance"), "{read:?}");
-        }
-        // end: content-oci
         assert_eq!(read.pop_first(), None);
     }
 }

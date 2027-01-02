@@ -20,8 +20,6 @@ temporal:
 relationships:
   - type: relates-to
     target: /reference/dozenal-api-and-tools.md
-  - type: relates-to
-    target: /how-to/serve-over-http.md
 ontology:
   '@type': OntologyReference
   id: mif-docs
@@ -43,7 +41,7 @@ duodecimal tools directly.
 - Rust 1.95 or later installed and this repository checked out locally.
 - An MCP client that supports revision `2026-07-28`.
 
-## Step 1 — Build the release binary
+## Step 1: Build the release binary
 
 From the repository root, compile the optimized binary:
 
@@ -53,10 +51,10 @@ cargo build --release
 
 Confirm the executable exists at `target/release/dozenal`.
 
-## Step 2 — Register the server in your client configuration
+## Step 2: Register the server in your client configuration
 
-Add the `dozenal` entry under `mcpServers` using the absolute paths to the
-release binary and the repository's `content` directory:
+Add the `dozenal` entry under `mcpServers` using the absolute path to the
+release binary:
 
 - **Antigravity:** `~/.gemini/config/mcp_config.json`
 - **Claude Desktop (macOS):** `~/Library/Application Support/Claude/claude_desktop_config.json`
@@ -67,17 +65,13 @@ release binary and the repository's `content` directory:
   "mcpServers": {
     "dozenal": {
       "command": "/ABSOLUTE/PATH/TO/dozenal/target/release/dozenal",
-      "args": [
-        "stdio",
-        "--content",
-        "/ABSOLUTE/PATH/TO/dozenal/content"
-      ]
+      "args": ["stdio"]
     }
   }
 }
 ```
 
-## Step 3 — Reload your client and verify tool discovery
+## Step 3: Reload your client and verify tool discovery
 
 Restart your client (or run `/mcp` in the Antigravity CLI) so it loads the new
 configuration. Confirm the client lists all five tools:
@@ -88,7 +82,7 @@ configuration. Confirm the client lists all five tools:
 - `dozenal_convert_units`
 - `dozenal_pitch_class`
 
-The `dozenal` MCP server is now active over `stdio`. For Streamable HTTP setup,
-follow [How to serve clients over HTTP](serve-over-http.md), and consult the
+The `dozenal` MCP server is now active over `stdio`. To run over Streamable HTTP
+locally instead, run `dozenal http --listen 127.0.0.1:8080`. Consult the
 [dozenal-core Crate and MCP Tool Reference](../reference/dozenal-api-and-tools.md)
 for every tool's exact input and output schema.

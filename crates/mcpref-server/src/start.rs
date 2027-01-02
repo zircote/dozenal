@@ -2,7 +2,7 @@
 
 use std::fs::{File, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::Duration;
 
 use clap::{ArgMatches, FromArgMatches};
@@ -16,7 +16,7 @@ use tracing::level_filters::LevelFilter;
 use crate::cli::LogOptions;
 use crate::features::TRANSPORTS;
 use crate::place::{Place, is_between_messages};
-use crate::{App, BadFile, StartError, Transport};
+use crate::{App, StartError, Transport};
 
 /// How long calls that are still running may take to stop.
 const LAST_MOMENT: Duration = Duration::from_secs(1);
@@ -104,39 +104,17 @@ fn server(
     )
     .map_err(StartError::parts)?;
     let mut builder = ServerBuilder::new(identity);
-    let mut bad: Option<(PathBuf, Vec<BadFile>)> = None;
     let mut other = None;
-    // only: content-oci
-    let mut mounted: Vec<BadFile> = Vec::new();
-    // end: content-oci
     for part in app.features() {
         let added = part
             .check(matches, transport)
             .and_then(|()| part.add(app, matches, builder.clone()));
         match added {
             Ok(next) => builder = next,
-            // Go on, so that one start names the bad files of every feature.
-            Err(StartError::Content { folder, files }) => {
-                bad.get_or_insert((folder, Vec::new())).1.extend(files);
-            },
-            // only: content-oci
-            Err(StartError::MountContent { files }) => mounted.extend(files),
-            // end: content-oci
             Err(error) => {
                 other.get_or_insert(error);
             },
         }
-    }
-    // only: content-oci
-    // The bad files of the mounts go with those of the folder, so that one start names them all.
-    match &mut bad {
-        Some((_, files)) => files.append(&mut mounted),
-        None if !mounted.is_empty() => return Err(StartError::MountContent { files: mounted }),
-        None => {},
-    }
-    // end: content-oci
-    if let Some((folder, files)) = bad {
-        return Err(StartError::Content { folder, files });
     }
     if let Some(error) = other {
         return Err(error);
