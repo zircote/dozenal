@@ -16,11 +16,11 @@ release across three workflows triggered by a signed `vX.Y.Z` tag:
 
 - `.github/workflows/release.yml`: builds five platform binaries (`linux-amd64`, `linux-arm64`,
   `macos-arm64`, `macos-amd64`, `windows-amd64`) for each shippable binary (`dozenal` and `doz`),
-  generates a reproducible source snapshot and CycloneDX SBOM, runs workspace tests, official MCP
-  `2026-07-28` conformance, `cargo audit`, `cargo deny`, and four security/quality gate scans
-  (CodeQL SAST, OSV SCA, Trivy IaC/license, Gitleaks + TruffleHog secrets), attests every binary,
-  SBOM, source snapshot, and gate verdict, verifies all attestations fail-closed, and publishes the
-  GitHub Release.
+  generates a reproducible source snapshot, runs workspace tests, official MCP `2026-07-28`
+  conformance, `cargo audit`, `cargo deny`, and four security/quality gate scans (CodeQL SAST, OSV
+  SCA, Trivy IaC/license, Gitleaks + TruffleHog secrets), then — only after tests, conformance, and
+  audits pass — generates the CycloneDX SBOM, attests every binary, SBOM, source snapshot, and gate
+  verdict, verifies all attestations fail-closed, and publishes the GitHub Release.
 - `.github/workflows/publish.yml`: publishes `dozenal-core` to `crates.io` via Trusted Publishing
   (OIDC), downloads the live `.crate` back from `static.crates.io`, verifies SHA-256 byte equality
   against local `cargo package`, attests SLSA provenance, and verifies the attestation.

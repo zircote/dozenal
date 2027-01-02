@@ -1,6 +1,6 @@
 [package]
 name = "dozenal"
-description = "A Model Context Protocol server"
+description = "Duodecimal (base-12) Model Context Protocol (MCP) server"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

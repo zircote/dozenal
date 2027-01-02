@@ -39,6 +39,11 @@ jobs:
         with:
           toolchain: stable
 
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: publish
+
       - name: Check that every publishable crate can be published
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then
@@ -81,6 +86,11 @@ jobs:
         with:
           toolchain: stable
 
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: publish
+
       - name: Install cargo-deny
         uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
         with:
@@ -110,9 +120,13 @@ jobs:
           done
 
       - name: Run pre-publish checks
+        env:
+          NAMES: ${{ needs.guard.outputs.publishable-names }}
         run: |
           set -euo pipefail
-          cargo test --workspace --all-features --locked
+          for name in $(jq -r '.[]' <<< "$NAMES"); do
+            cargo test -p "$name" --locked
+          done
           cargo deny check
 
       - name: Dry run publish

@@ -2,7 +2,7 @@
 
 use dozenal_core::{
     ConversionResult, Dialect, FormatOptions, LexicalStyle, NumberForm, RoundingMode,
-    decimal_to_dozenal, dozenal_to_decimal, format_dozenal_words, parse_decimal, parse_dozenal,
+    format_dozenal_result, format_dozenal_words, parse_decimal, parse_dozenal,
 };
 use mcpref_core::CallContext;
 use mcpref_tools::{ReadTool, Registry, Structured, ToolError};
@@ -96,22 +96,13 @@ impl ReadTool for Tool {
             rounding: input.rounding,
             ..FormatOptions::default()
         };
-        let (conversion, rational) = match input.from_base {
-            SourceBase::Decimal => {
-                let conv = decimal_to_dozenal(&input.value, &options)
-                    .map_err(|err| ToolError::new(format!("{err}; pass a valid base-10 number")))?;
-                let rat = parse_decimal(&input.value)
-                    .map_err(|err| ToolError::new(format!("{err}; pass a valid base-10 number")))?;
-                (conv, rat)
-            },
-            SourceBase::Dozenal => {
-                let conv = dozenal_to_decimal(&input.value, &options)
-                    .map_err(|err| ToolError::new(format!("{err}; pass a valid base-12 number")))?;
-                let rat = parse_dozenal(&input.value)
-                    .map_err(|err| ToolError::new(format!("{err}; pass a valid base-12 number")))?;
-                (conv, rat)
-            },
+        let rational = match input.from_base {
+            SourceBase::Decimal => parse_decimal(&input.value)
+                .map_err(|err| ToolError::new(format!("{err}; pass a valid base-10 number")))?,
+            SourceBase::Dozenal => parse_dozenal(&input.value)
+                .map_err(|err| ToolError::new(format!("{err}; pass a valid base-12 number")))?,
         };
+        let conversion = format_dozenal_result(&rational, &options);
         let words = format_dozenal_words(
             &rational,
             input.lexical_style,

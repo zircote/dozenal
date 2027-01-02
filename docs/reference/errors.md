@@ -73,7 +73,7 @@ terminal, both may go to the screen.
 
 | Status | Exit code | What to do |
 |---|---|---|
-| 400 | 2 | use only addresses of this computer, turn authorization on, or add --allow-no-authorization to accept the risk |
+| 400 | 2 | use only addresses of this computer, put an authenticating reverse proxy in front, or add --allow-no-authorization to accept the risk |
 
 ## https-missing
 

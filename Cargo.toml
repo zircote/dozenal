@@ -17,7 +17,7 @@ members = [
 default-members = ["crates/dozenal"]
 
 [workspace.package]
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT"
@@ -47,36 +47,36 @@ tracing-subscriber = { version = "0.3.24", default-features = false, features = 
 
 [workspace.dependencies.mcpref-core]
 path = "crates/mcpref-core"
-version = "0.1.1"
+version = "0.1.2"
 
 [workspace.dependencies.mcpref-tools]
 path = "crates/mcpref-tools"
-version = "0.1.1"
+version = "0.1.2"
 
 [workspace.dependencies.mcpref-stdio]
 path = "crates/mcpref-stdio"
-version = "0.1.1"
+version = "0.1.2"
 
 [workspace.dependencies.mcpref-http]
 path = "crates/mcpref-http"
-version = "0.1.1"
+version = "0.1.2"
 
 [workspace.dependencies.dozenal-core]
 path = "crates/dozenal-core"
-version = "0.1.1"
+version = "0.1.2"
 
 [workspace.dependencies.dozenal-custom]
 path = "crates/dozenal-custom"
-version = "0.1.1"
+version = "0.1.2"
 
 [workspace.dependencies.mcpref-server]
 path = "crates/mcpref-server"
-version = "0.1.1"
+version = "0.1.2"
 default-features = false
 
 [workspace.dependencies.mcpref-testkit]
 path = "crates/mcpref-testkit"
-version = "0.1.1"
+version = "0.1.2"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

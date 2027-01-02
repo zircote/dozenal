@@ -56,8 +56,8 @@ entity:
 
 # `dozenal-core` Crate and MCP Tool Reference
 
-Specification of the `dozenal-core` Rust crate types, the `doz` example CLI
-flags, and the five Model Context Protocol (MCP) tools exposed by
+Specification of the `dozenal-core` Rust crate types, the `doz` CLI
+flags (`crates/dozenal-cli`), and the five Model Context Protocol (MCP) tools exposed by
 `dozenal-custom`.
 
 ## Synopsis
@@ -125,12 +125,12 @@ All tools implement `ReadTool` with `OPEN_WORLD = false`, reject unknown JSON ar
 | Tool name | Required arguments | Optional arguments (defaults) | Limits |
 | --- | --- | --- | --- |
 | `dozenal_convert_number` | `value: String` | `from_base` (`decimal`), `dialect` (`syllabics`), `lexical_style` (`colloquial`), `precision` (`8`), `rounding` (`half-even`) | `precision <= 64`, `value.len() <= 512` |
-| `dozenal_translate_text` | `text: String` | `dialect` (`syllabics`), `lexical_style` (`colloquial`), `form_mode` (`preserve-form`), `percentage_mode` (`numeral-only`), `precision` (`8`), `exact_repetend` (`false`), `protect_technical_spans` (`true`) | `text.len() <= 16384` bytes, `precision <= 32` |
-| `dozenal_calculate` | `expression: String` | `dialect` (`syllabics`), `precision` (`8`), `rounding` (`half-even`) | `precision <= 64`, nesting depth `<= 64`, `\|exp\| <= 2048` |
-| `dozenal_convert_units` | depends on `mode` (`unit`: `value`, `from_unit`, `to_unit`; `feet-inches-to-dozenal`: `feet`; `dozenal-to-feet-inches`: `dozenal_feet`) | `mode` (`unit`), `inches` (`"0"`), `tgm_gravity` (`pendlebury`), `dialect` (`syllabics`), `precision` (`6`) | `precision <= 32`, finite `f64` |
-| `dozenal_pitch_class` | `pitches: Vec<String>` | `transpose` (`0`), `invert_index` (`0`), `dialect` (`syllabics`) | `1..=24` pitch tokens |
+| `dozenal_translate_text` | `text: String` | `dialect` (`syllabics`), `lexical_style` (`colloquial`), `form_mode` (`preserve-form`), `percentage_mode` (`numeral-only`), `precision` (`8`), `exact_repetend` (`false`), `protect_technical_spans` (`true`), `include_spans` (`true`) | `text.len() <= 16384` bytes, `precision <= 32` |
+| `dozenal_calculate` | `expression: String` | `dialect` (`syllabics`), `precision` (`8`), `rounding` (`half-even`) | `expression.len() <= 2048` bytes, `precision <= 64`, nesting depth `<= 64`, `\|exp\| <= 2048`, `<= 8192` bits |
+| `dozenal_convert_units` | depends on `mode` (`unit`: `value`, `from_unit`, `to_unit`; `feet-inches-to-dozenal`: `feet`; `dozenal-to-feet-inches`: `dozenal_feet`) | `mode` (`unit`), `inches` (`"0"`), `tgm_gravity` (`pendlebury`), `dialect` (`syllabics`), `precision` (`6`) | `precision <= 32`, finite `f64` input and result |
+| `dozenal_pitch_class` | `pitches: Vec<String>` | `transpose` (`0`), `invert_index` (`0`), `dialect` (`syllabics`) | `1..=24` pitch tokens, `transpose` and `invert_index` in `0..=11` |
 
-## `doz` example CLI flags
+## `doz` CLI flags (`crates/dozenal-cli`)
 
 | Flag | Value | Default | Description |
 | --- | --- | --- | --- |
@@ -143,16 +143,47 @@ All tools implement `ReadTool` with `OPEN_WORLD = false`, reject unknown JSON ar
 | `-p`, `--precision` | integer | `8` | Maximum fractional digits. |
 | `--perbiqua` | none | off | Convert `%` into dozenal `perbiqua` (parts per `144`). |
 | `--exact` | none | off | Emit exact `(cycle)` repetends in blob output. |
-| `--json` | none | off | Emit structured JSON output. |
+| `--format` | `pretty` \| `json` | `pretty` | Output rendering format (`pretty` plain text or structured `json`). |
+| `--json` | none | off | Shorthand for `--format json`. |
+| `-V`, `--version` | none | off | Print the `doz` version and exit `0`. |
 | `-h`, `--help` | none | off | Print usage text and exit `0`. |
+
+Negative numeric arguments (such as `doz -n -35` or `doz -c "-2 + 1"`) are accepted directly without `--`.
+
+### `doz` exit codes and errors
+
+On error, `doz` writes one RFC 9457 problem to standard error (human-readable `Error:` / `Fix:` on a terminal, single-line JSON elsewhere) and exits with the corresponding code:
+
+| Exit code | Slug | HTTP status | Meaning |
+| --- | --- | --- | --- |
+| `0` | — | — | Command completed with output on standard output. |
+| `2` | `usage-invalid` | `400` | Unknown flag, conflicting mode, or invalid flag value. |
+| `4` | `input-invalid` | `400` | Empty stdin or invalid number/expression input. |
+| `70` | `internal-error` | `500` | Standard input/output or JSON serialization failure. |
+
+#### usage-invalid
+
+A command-line option or flag value was invalid. Fix: correct the option or value; run `doz --help` to list valid options.
+
+#### input-invalid
+
+Input text was missing or could not be parsed as a valid number or base-12 expression. Fix: pass valid input as arguments or via stdin.
+
+#### internal-error
+
+Reading standard input, serializing JSON, or writing standard output failed. Fix: check stream availability and retry.
 
 ## Boundary limits
 
 | Constant | Value | Effect |
 | --- | --- | --- |
 | `bigint::MAX_EXPONENT` | `2048` | Rejects larger integer powers with `DozenalError::LimitExceeded`. |
+| `bigint::MAX_BIT_LEN` | `8192` | Rejects intermediate or resulting integers wider than 8,192 bits with `DozenalError::LimitExceeded`. |
+| `calc::MAX_EXPRESSION_LEN` | `2048` | Rejects arithmetic expressions longer than 2,048 bytes with `DozenalError::LimitExceeded`. |
 | `convert::MAX_CYCLE_DIGITS` | `128` | Truncates repeating expansions longer than 128 digits with `...`. |
+| `convert::MAX_PRECISION` | `256` | Caps rounded fractional output precision to 256 digits. |
 | `convert::MAX_INPUT_LEN` | `512` | Rejects longer scalar strings with `DozenalError::LimitExceeded`. |
+| `lexical::MAX_WORD_INPUT_LEN` | `1024` | Rejects longer English number-word phrases with `DozenalError::LimitExceeded`. |
 
 ## Related pages
 

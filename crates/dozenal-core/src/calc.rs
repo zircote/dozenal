@@ -9,7 +9,13 @@ use crate::convert::{ConversionResult, format_dozenal_result, parse_dozenal};
 use crate::dialect::{FormatOptions, decode_dozenal_digit};
 use crate::error::DozenalError;
 
-/// Maximum recursion depth for parenthesized expressions.
+/// Maximum input length in bytes accepted by [`evaluate_dozenal`] and [`evaluate_dozenal_rational`].
+pub const MAX_EXPRESSION_LEN: usize = 2_048;
+
+/// Maximum token count permitted in a single arithmetic expression.
+const MAX_TOKENS: usize = 512;
+
+/// Maximum recursion depth for parenthesized, unary, and exponentiation expressions.
 const MAX_DEPTH: usize = 64;
 
 /// Evaluates a base-12 arithmetic expression and returns its exact [`ConversionResult`].
@@ -26,6 +32,9 @@ pub fn evaluate_dozenal_rational(expression: &str) -> Result<Rational, DozenalEr
     let trimmed = expression.trim();
     if trimmed.is_empty() {
         return Err(DozenalError::EmptyInput);
+    }
+    if trimmed.len() > MAX_EXPRESSION_LEN {
+        return Err(DozenalError::LimitExceeded("expression too long"));
     }
     let tokens = tokenize(trimmed)?;
     let mut parser = Parser {
@@ -76,11 +85,21 @@ fn tokenize(input: &str) -> Result<Vec<Token>, DozenalError> {
             _ => None,
         };
         if let Some(tok) = simple {
+            if tokens.len() >= MAX_TOKENS {
+                return Err(DozenalError::LimitExceeded(
+                    "expression has too many tokens",
+                ));
+            }
             tokens.push(tok);
             idx += 1;
             continue;
         }
         if decode_dozenal_digit(ch).is_some() || matches!(ch, ';' | '.') {
+            if tokens.len() >= MAX_TOKENS {
+                return Err(DozenalError::LimitExceeded(
+                    "expression has too many tokens",
+                ));
+            }
             let start = idx;
             while idx < chars.len()
                 && (decode_dozenal_digit(chars[idx]).is_some()
@@ -138,17 +157,17 @@ impl Parser<'_> {
     }
 
     fn parse_mul_div(&mut self) -> Result<Rational, DozenalError> {
-        let mut lhs = self.parse_power()?;
+        let mut lhs = self.parse_unary()?;
         while let Some(tok) = self.peek() {
             match tok {
                 Token::Star => {
                     self.pos += 1;
-                    let rhs = self.parse_power()?;
+                    let rhs = self.parse_unary()?;
                     lhs = lhs.mul(&rhs)?;
                 },
                 Token::Slash => {
                     self.pos += 1;
-                    let rhs = self.parse_power()?;
+                    let rhs = self.parse_unary()?;
                     lhs = lhs.div(&rhs)?;
                 },
                 _ => break,
@@ -157,11 +176,25 @@ impl Parser<'_> {
         Ok(lhs)
     }
 
+    fn parse_unary(&mut self) -> Result<Rational, DozenalError> {
+        match self.peek() {
+            Some(Token::Plus) => {
+                self.pos += 1;
+                self.with_depth(Self::parse_unary)
+            },
+            Some(Token::Minus) => {
+                self.pos += 1;
+                Ok(self.with_depth(Self::parse_unary)?.negate())
+            },
+            _ => self.parse_power(),
+        }
+    }
+
     fn parse_power(&mut self) -> Result<Rational, DozenalError> {
-        let base = self.parse_unary()?;
+        let base = self.parse_primary()?;
         if matches!(self.peek(), Some(Token::Caret)) {
             self.pos += 1;
-            let exp_val = self.parse_power()?;
+            let exp_val = self.with_depth(Self::parse_unary)?;
             if !exp_val.is_integer() {
                 return Err(DozenalError::InvalidExpression(
                     "exponent must be an exact integer".to_owned(),
@@ -182,32 +215,24 @@ impl Parser<'_> {
         Ok(base)
     }
 
-    fn parse_unary(&mut self) -> Result<Rational, DozenalError> {
-        match self.peek() {
-            Some(Token::Plus) => {
-                self.pos += 1;
-                self.parse_unary()
-            },
-            Some(Token::Minus) => {
-                self.pos += 1;
-                Ok(self.parse_unary()?.negate())
-            },
-            _ => self.parse_primary(),
+    fn with_depth(
+        &mut self,
+        f: fn(&mut Self) -> Result<Rational, DozenalError>,
+    ) -> Result<Rational, DozenalError> {
+        if self.depth >= MAX_DEPTH {
+            return Err(DozenalError::LimitExceeded("expression nested too deeply"));
         }
+        self.depth += 1;
+        let res = f(self);
+        self.depth -= 1;
+        res
     }
 
     fn parse_primary(&mut self) -> Result<Rational, DozenalError> {
         match self.next_token().cloned() {
             Some(Token::Number(val)) => Ok(val),
             Some(Token::LParen) => {
-                if self.depth >= MAX_DEPTH {
-                    return Err(DozenalError::LimitExceeded(
-                        "expression parentheses nested too deeply",
-                    ));
-                }
-                self.depth += 1;
-                let inner = self.parse_add_sub()?;
-                self.depth -= 1;
+                let inner = self.with_depth(Self::parse_add_sub)?;
                 if !matches!(self.next_token(), Some(Token::RParen)) {
                     return Err(DozenalError::InvalidExpression(
                         "missing closing ')'".to_owned(),
